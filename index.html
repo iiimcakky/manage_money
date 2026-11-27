@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FinPlan TH - วางแผนการเงิน จัดการหนี้สิน และคำนวณจัดสรรโบนัส</title>
+    <title>ระบบวางแผนการเงิน จัดการหนี้บัตร และจัดสรรโบนัส</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Anuphan & Inter for modern Thai/Number legibility -->
+    <!-- Google Fonts: Anuphan & Prompt -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Inter:wght@500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
@@ -18,7 +18,8 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Anuphan', 'Inter', 'sans-serif'],
+                        sans: ['Anuphan', 'Prompt', 'sans-serif'],
+                        heading: ['Prompt', 'Anuphan', 'sans-serif'],
                         num: ['Inter', 'Anuphan', 'sans-serif'],
                     }
                 }
@@ -27,23 +28,22 @@
     </script>
 
     <style>
-        /* Custom Range Slider Styling */
         input[type="range"] {
             -webkit-appearance: none;
             appearance: none;
-            height: 8px;
+            height: 10px;
             border-radius: 9999px;
             outline: none;
         }
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 22px;
-            height: 22px;
+            width: 24px;
+            height: 24px;
             border-radius: 50%;
             background: #ffffff;
-            border: 3px solid currentColor;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+            border: 4px solid currentColor;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
             cursor: pointer;
             transition: transform 0.15s ease;
         }
@@ -55,613 +55,526 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900 min-h-screen pb-16">
+<body class="bg-slate-100/80 text-slate-800 font-sans antialiased min-h-screen pb-16">
 
-    <!-- Toast Notification Container -->
+    <!-- Toast Notification -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- Custom Confirmation / Edit Modal -->
+    <!-- Custom Modal (แทน alert/confirm) -->
     <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 transform transition-all">
-            <div class="flex items-center justify-between mb-4">
-                <h3 id="modalTitle" class="text-lg font-bold text-slate-900">ยืนยันการทำรายการ</h3>
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <div class="flex items-center justify-between mb-3">
+                <h3 id="modalTitle" class="text-lg font-heading font-bold text-slate-900">ยืนยันรายการ</h3>
                 <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-            <div id="modalBody" class="text-sm text-slate-600 mb-6"></div>
-            <div id="modalFooter" class="flex justify-end gap-3">
+            <p id="modalBody" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
+            <div class="flex justify-end gap-3">
                 <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium text-sm transition">ยกเลิก</button>
                 <button id="modalConfirmBtn" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 font-medium text-sm transition">ยืนยัน</button>
             </div>
         </div>
     </div>
 
-    <!-- Header Navigation -->
-    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 backdrop-blur-md bg-white/90">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-md shadow-indigo-200">
-                    <i class="fa-solid fa-chart-pie text-lg"></i>
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-emerald-200">
+                    <i class="fa-solid fa-layer-group text-lg"></i>
                 </div>
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">FinBonus & Debt Planner</h1>
-                    <p class="text-xs text-slate-500">วางแผนการเงิน จัดการหนี้สิน และจัดสรรโบนัสอัจฉริยะ</p>
+                    <h1 class="text-base sm:text-xl font-heading font-bold text-slate-900 leading-tight">จัดการรายจ่าย แยกหนี้บัตร & ปิดบัตรด้วยโบนัส</h1>
+                    <p class="text-xs text-slate-500">จดรายจ่ายรวมในที่เดียว แยกคำนวณหนี้บัตรอัตโนมัติ และแนะนำลำดับปิดบัตรเมื่อได้โบนัส</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
-                <span id="saveStatus" class="hidden sm:inline-flex items-center gap-1.5 text-xs text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full font-medium">
-                    <i class="fa-solid fa-cloud-check"></i> บันทึกอัตโนมัติ
+                <span class="hidden md:inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full font-medium">
+                    <i class="fa-solid fa-floppy-disk"></i> บันทึกอัตโนมัติ
                 </span>
-                <button onclick="promptLoadSample()" class="text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-wand-magic-sparkles text-indigo-500"></i> ข้อมูลตัวอย่าง
+                <button onclick="promptLoadSample()" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-medium transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> ใส่ข้อมูลตัวอย่าง
                 </button>
-                <button onclick="promptClearAll()" class="text-xs sm:text-sm px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-medium transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-trash-can"></i> ล้างข้อมูล
+                <button onclick="promptClearAll()" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 font-medium transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i> รีเซ็ตข้อมูล
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-8">
 
-        <!-- Quick KPI Summary Banner -->
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-                <div class="flex items-center justify-between text-slate-500 text-xs sm:text-sm mb-1">
-                    <span>กระแสเงินสดคงเหลือ/เดือน</span>
-                    <i class="fa-solid fa-wallet text-emerald-500"></i>
+        <!-- ===================================================================== -->
+        <!-- ส่วนที่ 1: บันทึกรายจ่ายทั้งหมดในที่เดียว & แยกคำนวณกองหนี้บัตรอัตโนมัติ -->
+        <!-- ===================================================================== -->
+        <section class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-2 text-white">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-full bg-emerald-500 text-slate-950 font-heading font-bold text-xs sm:text-sm">ส่วนที่ 1</span>
+                    <h2 class="text-base sm:text-lg font-heading font-bold">เงินเดือน & รายการรายจ่ายทั้งหมด (แยกคำนวณหนี้บัตรอัตโนมัติ)</h2>
                 </div>
-                <div id="kpiNetCashflow" class="text-lg sm:text-2xl font-bold font-num tabular-nums text-slate-900">฿0</div>
-                <p id="kpiCashflowSub" class="text-xs text-slate-500 mt-1">หลังหักค่าใช้จ่ายและหนี้ขั้นต่ำ</p>
+                <span class="text-xs text-slate-300">จดรายจ่ายทุกอย่างรวมกัน ระบบจะคัดแยกส่วนของบัตรออกมาให้เอง</span>
             </div>
 
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-                <div class="flex items-center justify-between text-slate-500 text-xs sm:text-sm mb-1">
-                    <span>ยอดหนี้คงเหลือรวม</span>
-                    <i class="fa-solid fa-credit-card text-rose-500"></i>
+            <div class="p-5 sm:p-7 space-y-7">
+                <!-- 1.1 กรอกเงินเดือน & เงินสำรองที่มีอยู่ -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+                        <label class="block text-sm font-semibold text-emerald-950 mb-1.5">
+                            <i class="fa-solid fa-money-bill-wave text-emerald-600 mr-1"></i> เงินเดือน / รายรับสุทธิต่อเดือน (บาท)
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-600 font-bold font-num">฿</span>
+                            <input type="number" id="monthlyIncome" min="0" step="500" oninput="handleBaseInput()"
+                                class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-emerald-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 outline-none font-num font-bold text-xl text-slate-900 tabular-nums">
+                        </div>
+                        <p class="text-[11px] text-emerald-700 mt-1.5">รายรับสุทธิต่อเดือนที่จะนำมาหักลบกับรายจ่ายทั้งหมดด้านล่าง</p>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200/80">
+                        <label class="block text-sm font-semibold text-sky-950 mb-1.5">
+                            <i class="fa-solid fa-shield-heart text-sky-600 mr-1"></i> เงินสำรองฉุกเฉินที่มีอยู่ปัจจุบัน (บาท)
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-600 font-bold font-num">฿</span>
+                            <input type="number" id="currentEmergency" min="0" step="1000" oninput="handleBaseInput()"
+                                class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-sky-300 bg-white focus:border-sky-600 focus:ring-2 focus:ring-sky-200 outline-none font-num font-bold text-xl text-slate-900 tabular-nums">
+                        </div>
+                        <p id="currentEfMonthsHint" class="text-[11px] text-sky-800 mt-1.5">ใช้ประเมินว่าโบนัสควรแบ่งเก็บสำรองเพิ่มอีกเท่าไหร่</p>
+                    </div>
                 </div>
-                <div id="kpiTotalDebt" class="text-lg sm:text-2xl font-bold font-num tabular-nums text-rose-600">฿0</div>
-                <p id="kpiMinPaySub" class="text-xs text-slate-500 mt-1">ผ่อนขั้นต่ำรวม ฿0/เดือน</p>
-            </div>
 
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-                <div class="flex items-center justify-between text-slate-500 text-xs sm:text-sm mb-1">
-                    <span>เงินสำรองฉุกเฉินปัจจุบัน</span>
-                    <i class="fa-solid fa-shield-heart text-sky-500"></i>
-                </div>
-                <div id="kpiEmergencyMonths" class="text-lg sm:text-2xl font-bold font-num tabular-nums text-sky-600">0 เดือน</div>
-                <p id="kpiEmergencySub" class="text-xs text-slate-500 mt-1">เป้าหมาย 6 เดือน</p>
-            </div>
-
-            <div class="bg-gradient-to-br from-indigo-600 to-violet-700 p-4 sm:p-5 rounded-2xl shadow-md text-white">
-                <div class="flex items-center justify-between text-indigo-100 text-xs sm:text-sm mb-1">
-                    <span>โบนัสสุทธิพร้อมจัดสรร</span>
-                    <i class="fa-solid fa-gift text-amber-300"></i>
-                </div>
-                <div id="kpiNetBonus" class="text-lg sm:text-2xl font-bold font-num tabular-nums">฿0</div>
-                <p id="kpiBonusActionSub" class="text-xs text-indigo-200 mt-1">โปะหนี้ ฿0 • สำรอง ฿0</p>
-            </div>
-        </section>
-
-        <!-- Grid Row 1: Section 1 (Cashflow & Emergency) + Section 2 (Debt Manager) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-            <!-- SECTION 1: Monthly Cashflow & Emergency Fund (5 cols) -->
-            <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center gap-2.5 mb-5">
-                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">1</span>
+                <!-- 1.2 ฟอร์มเพิ่มรายจ่ายทั้งหมด (เลือกประเภทได้ว่าเป็น รายจ่ายทั่วไป หรือ บัตร/หนี้สิน) -->
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h2 class="text-base sm:text-lg font-bold text-slate-900">ภาพรวมรายเดือน & เงินสำรองฉุกเฉิน</h2>
-                            <p class="text-xs text-slate-500">ตรวจสอบสภาพคล่องและความมั่นคงทางการเงินพื้นฐาน</p>
+                            <h3 class="text-base font-heading font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-receipt text-indigo-600"></i> บันทึกรายจ่ายทั้งหมดในแต่ละเดือน
+                            </h3>
+                            <p class="text-xs text-slate-500">เลือกประเภทด้านล่าง: หากเป็น "เกี่ยวกับบัตร/หนี้สิน" ระบบจะเปิดช่องให้กรอกยอดหนี้ทั้งใบและดอกเบี้ยเพิ่ม</p>
                         </div>
                     </div>
 
-                    <div class="space-y-4">
-                        <!-- Monthly Income -->
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">เงินเดือน / รายได้รวมต่อเดือน (บาท)</label>
-                            <div class="relative">
-                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-num">฿</span>
-                                <input type="number" id="monthlyIncome" min="0" step="500"
-                                    oninput="handleCashflowInput()"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none font-num tabular-nums text-slate-900 transition">
-                            </div>
-                        </div>
+                    <form id="itemForm" onsubmit="handleSaveItem(event)" class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
+                        <input type="hidden" id="editingItemId" value="">
 
-                        <!-- Essential Expenses -->
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">ค่าใช้จ่ายจำเป็นต่อเดือน <span class="text-xs text-slate-400 font-normal">(ไม่รวมยอดผ่อนหนี้)</span></label>
-                            <div class="relative">
-                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-num">฿</span>
-                                <input type="number" id="monthlyExpense" min="0" step="500"
-                                    oninput="handleCashflowInput()"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none font-num tabular-nums text-slate-900 transition">
-                            </div>
-                        </div>
-
-                        <!-- Current Emergency Fund -->
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">เงินออมสำรองฉุกเฉินที่มีอยู่ปัจจุบัน (บาท)</label>
-                            <div class="relative">
-                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-num">฿</span>
-                                <input type="number" id="currentEmergency" min="0" step="1000"
-                                    oninput="handleCashflowInput()"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none font-num tabular-nums text-slate-900 transition">
-                            </div>
-                        </div>
-
-                        <!-- Target Emergency Months Selector -->
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label class="text-sm font-medium text-slate-700">เป้าหมายเงินสำรองฉุกเฉิน</label>
-                                <span class="text-xs text-slate-500">(คิดจากค่าใช้จ่าย + ภาระหนี้ขั้นต่ำ/เดือน)</span>
-                            </div>
-                            <div class="grid grid-cols-3 gap-2" id="efTargetBtns">
-                                <button type="button" onclick="setEfTarget(3)" data-months="3" class="ef-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-medium border transition">
-                                    3 เดือน <span class="block text-[11px] opacity-75">ขั้นต้น</span>
+                        <!-- เลือกประเภทของรายการ (Toggle ชัดเจน) -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                            <span class="text-xs font-bold text-slate-700">1. เลือกประเภทของรายการนี้:</span>
+                            <div class="grid grid-cols-2 gap-2 sm:w-auto">
+                                <button type="button" id="typeGeneralBtn" onclick="setFormItemType('general')"
+                                    class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border-2 transition">
+                                    <i class="fa-solid fa-bag-shopping"></i> รายจ่ายทั่วไป (ค่ากิน/ค่าห้อง)
                                 </button>
-                                <button type="button" onclick="setEfTarget(6)" data-months="6" class="ef-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-medium border transition">
-                                    6 เดือน <span class="block text-[11px] opacity-75">มาตรฐาน</span>
-                                </button>
-                                <button type="button" onclick="setEfTarget(12)" data-months="12" class="ef-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-medium border transition">
-                                    12 เดือน <span class="block text-[11px] opacity-75">มั่นคงสูง</span>
+                                <button type="button" id="typeCardBtn" onclick="setFormItemType('card')"
+                                    class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border-2 transition">
+                                    <i class="fa-solid fa-credit-card"></i> เกี่ยวกับบัตร / หนี้สิน
                                 </button>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <!-- Emergency Fund Progress Card -->
-                <div class="mt-6 bg-slate-50 rounded-2xl p-4 border border-slate-200/70 space-y-3">
-                    <div class="flex items-center justify-between text-sm">
-                        <span class="font-semibold text-slate-800">ความคืบหน้ากองทุนสำรองฉุกเฉิน</span>
-                        <span id="efPercentBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 font-num">0%</span>
-                    </div>
+                        <!-- ปุ่มเลือกด่วนตามประเภทที่เลือก -->
+                        <div id="presetGeneralChips">
+                            <span class="text-[11px] font-medium text-slate-500 block mb-1.5">เลือกด่วนรายจ่ายทั่วไป:</span>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="presetItem('general', 'ค่าเช่าห้อง / ผ่อนคอนโด', 0)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-xs font-medium text-slate-700 transition">🏠 ค่าเช่าห้อง</button>
+                                <button type="button" onclick="presetItem('general', 'ค่ากินอยู่ / อาหาร', 0)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-xs font-medium text-slate-700 transition">🍜 ค่ากินอยู่</button>
+                                <button type="button" onclick="presetItem('general', 'ค่าน้ำ - ค่าไฟ', 0)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-xs font-medium text-slate-700 transition">⚡ ค่าน้ำ-ค่าไฟ</button>
+                                <button type="button" onclick="presetItem('general', 'ค่าเน็ต / ค่าโทรศัพท์', 0)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-xs font-medium text-slate-700 transition">📱 ค่าเน็ต/มือถือ</button>
+                                <button type="button" onclick="presetItem('general', 'ค่าเดินทาง / ค่าน้ำมัน', 0)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-500 hover:bg-amber-50 text-xs font-medium text-slate-700 transition">🚆 ค่าเดินทาง</button>
+                            </div>
+                        </div>
 
-                    <!-- Dual Progress Bar (Current + Bonus Topup preview) -->
-                    <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden flex">
-                        <div id="efCurrentBar" class="bg-sky-500 h-full transition-all duration-500" style="width: 0%" title="เงินสำรองเดิม"></div>
-                        <div id="efBonusBar" class="bg-emerald-400 h-full transition-all duration-500" style="width: 0%" title="เติมเพิ่มจากโบนัส"></div>
-                    </div>
+                        <div id="presetCardChips" class="hidden">
+                            <span class="text-[11px] font-medium text-rose-700 block mb-1.5">เลือกด่วนบัตรเครดิต / สินเชื่อ (เติมดอกเบี้ยมาตรฐานให้อัตโนมัติ):</span>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="presetItem('card', 'บัตรเครดิต KBank', 16)" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-xs font-medium text-slate-800 transition">💳 บัตรเครดิต KBank (16%)</button>
+                                <button type="button" onclick="presetItem('card', 'บัตรเครดิต SCB', 16)" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-xs font-medium text-slate-800 transition">💳 บัตรเครดิต SCB (16%)</button>
+                                <button type="button" onclick="presetItem('card', 'บัตรเครดิต KTC', 16)" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-xs font-medium text-slate-800 transition">💳 บัตรเครดิต KTC (16%)</button>
+                                <button type="button" onclick="presetItem('card', 'บัตรเครดิต กรุงศรี', 16)" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-xs font-medium text-slate-800 transition">💳 บัตรเครดิต กรุงศรี (16%)</button>
+                                <button type="button" onclick="presetItem('card', 'บัตรกดเงินสด', 25)" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-300 hover:bg-rose-100 text-xs font-semibold text-rose-700 transition">🔥 บัตรกดเงินสด (25%)</button>
+                                <button type="button" onclick="presetItem('card', 'สินเชื่อส่วนบุคคล', 22)" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-xs font-medium text-slate-800 transition">📄 สินเชื่อส่วนบุคคล (22%)</button>
+                            </div>
+                        </div>
 
-                    <div class="flex flex-wrap justify-between items-center text-xs text-slate-600 gap-2">
-                        <div class="flex items-center gap-3">
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> เดิม: <strong id="efCurrentLabel" class="font-num">฿0</strong></span>
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> +โบนัส: <strong id="efBonusAddedLabel" class="font-num text-emerald-700">฿0</strong></span>
-                        </div>
-                        <span>เป้าหมาย: <strong id="efTargetAmountLabel" class="font-num text-slate-900">฿0</strong></span>
-                    </div>
+                        <!-- ช่องกรอกข้อมูล -->
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div id="colItemName" class="sm:col-span-6">
+                                <label id="lblItemName" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรายการค่าใช้จ่าย</label>
+                                <input type="text" id="itemName" placeholder="เช่น ค่าเช่าห้อง, ค่ากินอยู่" required
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:border-indigo-500 outline-none">
+                            </div>
 
-                    <div id="efShortfallText" class="text-xs text-slate-500 pt-1 border-t border-slate-200/70"></div>
-                </div>
-            </section>
+                            <div id="colMonthlyPay" class="sm:col-span-6">
+                                <label id="lblMonthlyPay" class="block text-xs font-semibold text-slate-700 mb-1">จำนวนเงินที่จ่ายต่อเดือน (บาท)</label>
+                                <input type="number" id="itemMonthlyPay" placeholder="5000" min="1" step="any" required
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-num font-bold focus:border-indigo-500 outline-none">
+                            </div>
 
-            <!-- SECTION 2: Debt Manager (7 cols) -->
-            <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col">
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-sm">2</span>
-                        <div>
-                            <h2 class="text-base sm:text-lg font-bold text-slate-900">ระบบจัดการรายการหนี้สิน (Debt Manager)</h2>
-                            <p class="text-xs text-slate-500">เพิ่ม/แก้ไขหนี้ทุกก้อน เพื่อคำนวณลำดับการโปะหนี้ที่คุ้มค่าที่สุด</p>
+                            <!-- ช่องเพิ่มเติมเฉพาะเมื่อเลือก "เกี่ยวกับบัตร / หนี้สิน" -->
+                            <div id="cardExtraFields" class="hidden sm:col-span-12 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                <div class="bg-rose-50/80 p-3 rounded-xl border border-rose-200">
+                                    <label class="block text-xs font-bold text-rose-900 mb-1">
+                                        <i class="fa-solid fa-file-invoice-dollar mr-1"></i> ยอดหนี้คงค้างทั้งหมดของบัตรใบนี้ (บาท)
+                                    </label>
+                                    <input type="number" id="itemTotalBalance" placeholder="เช่น 35000 (ยอดเต็มที่จะเอาโบนัสไปปิด)" min="1" step="any"
+                                        class="w-full px-3.5 py-2 rounded-lg border border-rose-300 bg-white text-sm font-num font-bold text-rose-700 focus:border-rose-500 outline-none">
+                                </div>
+                                <div class="bg-rose-50/80 p-3 rounded-xl border border-rose-200">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="text-xs font-bold text-rose-900">อัตราดอกเบี้ยต่อปี (% APR)</label>
+                                        <div class="flex gap-1">
+                                            <button type="button" onclick="setItemRate(16)" class="text-[10px] px-2 py-0.5 rounded bg-white border border-rose-200 hover:bg-rose-100 font-num font-bold text-slate-700">16%</button>
+                                            <button type="button" onclick="setItemRate(25)" class="text-[10px] px-2 py-0.5 rounded bg-rose-600 text-white hover:bg-rose-700 font-num font-bold">25%</button>
+                                        </div>
+                                    </div>
+                                    <input type="number" id="itemInterestRate" placeholder="16" min="0" max="100" step="0.01"
+                                        class="w-full px-3.5 py-2 rounded-lg border border-rose-300 bg-white text-sm font-num font-bold text-slate-900 focus:border-rose-500 outline-none">
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    <span id="dtiWarningBadge" class="text-xs px-3 py-1 rounded-full font-medium bg-slate-100 text-slate-600">ภาระหนี้ต่อรายได้: 0%</span>
-                </div>
 
-                <!-- Add / Edit Debt Form -->
-                <form id="debtForm" onsubmit="handleSaveDebt(event)" class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 mb-5">
-                    <input type="hidden" id="editingDebtId" value="">
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                        <div class="sm:col-span-4">
-                            <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อรายการหนี้</label>
-                            <input type="text" id="debtName" placeholder="เช่น บัตรเครดิต A, ผ่อนรถ" required
-                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:border-indigo-500 outline-none bg-white">
-                        </div>
-                        <div class="sm:col-span-3">
-                            <label class="block text-xs font-medium text-slate-600 mb-1">ยอดหนี้คงเหลือ (฿)</label>
-                            <input type="number" id="debtBalance" placeholder="50000" min="1" step="any" required
-                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-num focus:border-indigo-500 outline-none bg-white">
-                        </div>
-                        <div class="sm:col-span-2">
-                            <label class="block text-xs font-medium text-slate-600 mb-1">ดอกเบี้ย (%/ปี)</label>
-                            <input type="number" id="debtRate" placeholder="16" min="0" max="100" step="0.01" required
-                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-num focus:border-indigo-500 outline-none bg-white">
-                        </div>
-                        <div class="sm:col-span-3">
-                            <label class="block text-xs font-medium text-slate-600 mb-1">ผ่อนขั้นต่ำ/เดือน (฿)</label>
-                            <input type="number" id="debtMinPay" placeholder="2500" min="1" step="any" required
-                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-num focus:border-indigo-500 outline-none bg-white">
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-200/60">
-                        <div class="flex flex-wrap gap-1.5 text-xs">
-                            <span class="text-slate-400 self-center mr-1">ตัวช่วยกรอกเร็ว:</span>
-                            <button type="button" onclick="quickFillDebt('บัตรเครดิต', 16)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">บัตรเครดิต 16%</button>
-                            <button type="button" onclick="quickFillDebt('บัตรกดเงินสด', 25)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">กดเงินสด 25%</button>
-                            <button type="button" onclick="quickFillDebt('กยศ.', 1)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">กยศ. 1%</button>
-                        </div>
-                        <div class="flex items-center gap-2 ml-auto">
-                            <button type="button" id="cancelEditBtn" onclick="resetDebtForm()" class="hidden px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-200 transition">
+                        <div class="flex justify-end gap-2 pt-1">
+                            <button type="button" id="cancelEditBtn" onclick="resetItemForm()" class="hidden px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-200 transition">
                                 ยกเลิกแก้ไข
                             </button>
-                            <button type="submit" id="submitDebtBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium shadow-sm transition flex items-center gap-1.5">
-                                <i class="fa-solid fa-plus"></i> <span>เพิ่มรายการหนี้</span>
+                            <button type="submit" id="submitItemBtn" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-plus"></i> <span>บันทึกรายการ</span>
                             </button>
                         </div>
-                    </div>
-                </form>
+                    </form>
 
-                <!-- Debt List Container -->
-                <div class="flex-1 overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
-                                <th class="py-2.5 pr-3 font-semibold">รายการหนี้</th>
-                                <th class="py-2.5 px-3 font-semibold text-right">ยอดคงเหลือ</th>
-                                <th class="py-2.5 px-3 font-semibold text-right">ดอกเบี้ย/ปี</th>
-                                <th class="py-2.5 px-3 font-semibold text-right">ขั้นต่ำ/เดือน</th>
-                                <th class="py-2.5 pl-3 font-semibold text-right">จัดการ</th>
-                            </tr>
-                        </thead>
-                        <tbody id="debtTableBody" class="divide-y divide-slate-100 text-sm">
-                            <!-- Populated via JS -->
-                        </tbody>
-                    </table>
-                    <div id="emptyDebtState" class="hidden py-10 text-center">
-                        <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mx-auto mb-2">
-                            <i class="fa-solid fa-check text-xl"></i>
+                    <!-- ตารางแสดงรายการทั้งหมด (พร้อมแท็บกรองดู ทั้งหมด / เฉพาะรายจ่ายทั่วไป / เฉพาะบัตร) -->
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+                                <button type="button" id="filterAllBtn" onclick="setListFilter('all')" class="px-3 py-1.5 rounded-lg transition">ทั้งหมด (<span id="cntAll">0</span>)</button>
+                                <button type="button" id="filterGeneralBtn" onclick="setListFilter('general')" class="px-3 py-1.5 rounded-lg transition">รายจ่ายทั่วไป (<span id="cntGeneral">0</span>)</button>
+                                <button type="button" id="filterCardBtn" onclick="setListFilter('card')" class="px-3 py-1.5 rounded-lg transition">เกี่ยวกับบัตร/หนี้ (<span id="cntCard">0</span>)</button>
+                            </div>
+                            <span class="text-xs text-slate-500">รายการที่มีป้าย <span class="text-rose-600 font-semibold">"บัตร/หนี้สิน"</span> จะถูกแยกไปคำนวณปิดหนี้ด้วยโบนัสอัตโนมัติ</span>
                         </div>
-                        <p class="text-sm font-semibold text-slate-700">ไม่มีรายการหนี้สินในระบบ</p>
-                        <p class="text-xs text-slate-500 mt-0.5">คุณสามารถจัดสรรโบนัสไปที่เงินสำรองและการลงทุนได้เต็มที่!</p>
-                    </div>
-                </div>
-            </section>
-        </div>
 
-        <!-- SECTION 3: Bonus Calculator & Smart Allocator -->
-        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
-            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">3</span>
-                    <div>
-                        <h2 class="text-base sm:text-lg font-bold text-slate-900">เครื่องคำนวณโบนัส & จัดสรรเงินอัจฉริยะ (Bonus Smart Allocator)</h2>
-                        <p class="text-xs text-slate-500">คำนวณยอดโบนัสหลังหักภาษี และปรับสัดส่วนเพื่อดูผลลัพธ์แบบ Real-time</p>
+                        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-600">
+                                        <th class="py-3 px-4 font-semibold">ประเภท</th>
+                                        <th class="py-3 px-4 font-semibold">ชื่อรายการ</th>
+                                        <th class="py-3 px-4 font-semibold text-right">จ่ายต่อเดือน</th>
+                                        <th class="py-3 px-4 font-semibold text-right">ยอดหนี้คงค้างทั้งใบ</th>
+                                        <th class="py-3 px-4 font-semibold text-right">ดอกเบี้ย/ปี</th>
+                                        <th class="py-3 px-4 font-semibold text-center">จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expenseTableBody" class="divide-y divide-slate-100 text-sm bg-white">
+                                    <!-- Render by JS -->
+                                </tbody>
+                            </table>
+                            <div id="emptyListState" class="hidden py-8 text-center bg-white">
+                                <p class="text-sm font-semibold text-slate-600">ยังไม่มีรายการในหมวดหมู่นี้</p>
+                                <p class="text-xs text-slate-400 mt-1">เพิ่มรายการค่าใช้จ่ายหรือบัตรเครดิตจากฟอร์มด้านบนได้เลย</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <button type="button" onclick="applySmartRecommendation()"
-                    class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-100 transition flex items-center gap-2">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> แนะนำสัดส่วนอัตโนมัติ (Smart Recommend)
-                </button>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- Left: Bonus Input Mode (5 cols) -->
-                <div class="lg:col-span-5 bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80 space-y-4">
-                    <!-- Mode Switcher -->
-                    <div class="grid grid-cols-2 bg-slate-200/70 p-1 rounded-xl text-xs sm:text-sm font-medium">
-                        <button type="button" id="modeCalcBtn" onclick="setBonusMode('calc')" class="py-2 px-3 rounded-lg transition">
-                            คำนวณจากเงินเดือน
-                        </button>
-                        <button type="button" id="modeDirectBtn" onclick="setBonusMode('direct')" class="py-2 px-3 rounded-lg transition">
-                            กรอกโบนัสสุทธิโดยตรง
-                        </button>
+                <!-- 1.3 กล่องแยกคำนวณอัตโนมัติ 2 กอง + หักลบกับเงินเดือน -->
+                <div class="rounded-2xl border-2 border-slate-200 bg-slate-50/90 p-5 sm:p-6 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-base sm:text-lg font-heading font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-code-branch text-indigo-600"></i> ผลการแยกคำนวณรายจ่าย 2 กอง & เงินเดือนคงเหลือสุทธิ
+                        </h3>
+                        <span id="cashflowStatusBadge" class="px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+                            สถานะ: คล่องตัว
+                        </span>
                     </div>
 
-                    <!-- Mode: Calculate from Salary -->
-                    <div id="bonusCalcFields" class="space-y-3.5">
-                        <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <label class="font-medium text-slate-700">ฐานเงินเดือนสำหรับคิดโบนัส (บาท)</label>
-                                <button type="button" onclick="syncSalaryToBonus()" class="text-indigo-600 hover:underline">ดึงจากรายได้รายเดือน</button>
-                            </div>
-                            <div class="relative">
-                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-num">฿</span>
-                                <input type="number" id="bonusBaseSalary" min="0" step="500" oninput="handleBonusInput()"
-                                    class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-white font-num text-sm focus:border-indigo-500 outline-none">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-3">
+                    <!-- แยก 2 กองชัดเจน: กองรายจ่ายทั่วไป vs กองหนี้บัตร -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-2xl border-l-4 border-amber-400 shadow-sm flex items-center justify-between">
                             <div>
-                                <label class="block text-xs font-medium text-slate-700 mb-1">จำนวนเดือนโบนัส</label>
-                                <div class="relative">
-                                    <input type="number" id="bonusMonths" min="0" max="36" step="0.25" oninput="handleBonusInput()"
-                                        class="w-full pl-3.5 pr-12 py-2 rounded-xl border border-slate-200 bg-white font-num text-sm focus:border-indigo-500 outline-none">
-                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">เดือน</span>
-                                </div>
+                                <div class="text-xs font-bold text-amber-700 uppercase tracking-wide">กองที่ 1: รายจ่ายทั่วไปรวม</div>
+                                <div class="text-xs text-slate-500 mt-0.5">ค่ากิน ค่าห้อง ค่าน้ำไฟ ค่าเดินทาง (<span id="sumGeneralCount">0</span> รายการ)</div>
                             </div>
+                            <div class="text-right">
+                                <div id="sumGeneralMonthly" class="text-xl font-bold font-num tabular-nums text-amber-600">฿0</div>
+                                <div class="text-[11px] text-slate-400">ต่อเดือน</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-2xl border-l-4 border-rose-500 shadow-sm flex items-center justify-between">
                             <div>
-                                <label class="block text-xs font-medium text-slate-700 mb-1">หักภาษี ณ ที่จ่าย (%)</label>
-                                <div class="relative">
-                                    <input type="number" id="bonusTaxRate" min="0" max="35" step="0.5" oninput="handleBonusInput()"
-                                        class="w-full pl-3.5 pr-8 py-2 rounded-xl border border-slate-200 bg-white font-num text-sm focus:border-indigo-500 outline-none">
-                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
-                                </div>
+                                <div class="text-xs font-bold text-rose-700 uppercase tracking-wide">กองที่ 2: ภาระบัตร / หนี้สิน (แยกคำนวณ)</div>
+                                <div class="text-xs text-slate-500 mt-0.5">ยอดหนี้คงค้างรวมทุกใบ: <strong id="sumCardTotalDebt" class="text-rose-600 font-num">฿0</strong> (<span id="sumCardCount">0</span> ใบ)</div>
                             </div>
-                        </div>
-
-                        <div class="text-xs text-slate-500 flex justify-between pt-2 border-t border-slate-200/70">
-                            <span>โบนัสก่อนหักภาษี: <strong id="grossBonusLabel" class="font-num text-slate-700">฿0</strong></span>
-                            <span>ภาษีประมาณการ: <strong id="taxAmountLabel" class="font-num text-rose-600">-฿0</strong></span>
-                        </div>
-                    </div>
-
-                    <!-- Mode: Direct Net Bonus -->
-                    <div id="bonusDirectFields" class="hidden space-y-3">
-                        <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">ยอดเงินโบนัสสุทธิที่ได้รับจริง (บาท)</label>
-                            <div class="relative">
-                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-num">฿</span>
-                                <input type="number" id="bonusDirectNet" min="0" step="1000" oninput="handleBonusInput()"
-                                    class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white font-num text-base focus:border-indigo-500 outline-none">
+                            <div class="text-right">
+                                <div id="sumCardMonthly" class="text-xl font-bold font-num tabular-nums text-rose-600">฿0</div>
+                                <div class="text-[11px] text-slate-400">จ่ายต่อเดือน</div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Net Bonus Result Box -->
-                    <div class="bg-indigo-600 text-white p-4 rounded-xl flex items-center justify-between">
-                        <div>
-                            <div class="text-xs text-indigo-200">ยอดโบนัสสุทธิพร้อมจัดสรร</div>
-                            <div id="netBonusDisplay" class="text-2xl font-bold font-num tabular-nums">฿0</div>
-                        </div>
-                        <i class="fa-solid fa-sack-dollar text-3xl text-indigo-300/80"></i>
-                    </div>
-
-                    <!-- Smart Recommendation Reason Box -->
-                    <div id="smartAdviceBox" class="bg-amber-50 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-900 leading-relaxed">
-                        <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>
-                        <span id="smartAdviceText">กดปุ่ม "แนะนำสัดส่วนอัตโนมัติ" เพื่อให้ระบบวิเคราะห์สัดส่วนที่เหมาะสมจากอัตราดอกเบี้ยหนี้และเงินสำรองของคุณ</span>
-                    </div>
-                </div>
-
-                <!-- Right: Interactive Sliders & Donut Chart (7 cols) -->
-                <div class="lg:col-span-7 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                    <!-- Sliders (7 cols) -->
-                    <div class="md:col-span-7 space-y-5">
-                        <div class="flex items-center justify-between">
-                            <label class="flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
-                                <input type="checkbox" id="autoBalanceCheck" checked class="rounded text-indigo-600 focus:ring-indigo-500">
-                                ปรับสมดุลสัดส่วนให้รวมครบ 100% อัตโนมัติ
-                            </label>
-                            <span id="totalPercentBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-num">รวม 100%</span>
+                    <!-- สมการหักลบล้างรายเดือน -->
+                    <div class="grid grid-cols-1 md:grid-cols-11 gap-2.5 items-center text-center pt-1">
+                        <div class="md:col-span-3 bg-white p-3.5 rounded-2xl border border-emerald-200">
+                            <div class="text-xs text-slate-500 mb-0.5">เงินเดือนสุทธิ</div>
+                            <div id="eqIncome" class="text-lg font-bold font-num tabular-nums text-emerald-600">฿0</div>
                         </div>
 
-                        <!-- Bucket 1: Debt Payoff -->
-                        <div class="p-3.5 rounded-xl border border-rose-100 bg-rose-50/40 space-y-2">
-                            <div class="flex justify-between items-center">
-                                <span class="text-sm font-semibold text-slate-800 flex items-center gap-2">
-                                    <span class="w-3 h-3 rounded-full bg-rose-500"></span> 1. นำไปโปะหนี้ (Debt Payoff)
-                                </span>
-                                <div class="text-right">
-                                    <span id="allocDebtAmt" class="text-sm font-bold text-rose-600 font-num">฿0</span>
-                                    <span class="text-xs text-slate-500 font-num ml-1">(<span id="allocDebtPctLabel">50</span>%)</span>
-                                </div>
-                            </div>
-                            <input type="range" id="allocDebtSlider" min="0" max="100" step="1" value="50"
-                                oninput="handleSliderChange('debt', this.value)"
-                                class="w-full bg-rose-200 text-rose-600">
-                            <p id="debtOverflowHint" class="hidden text-[11px] text-emerald-700 font-medium"></p>
+                        <div class="md:col-span-1 text-slate-400 font-bold text-lg">−</div>
+
+                        <div class="md:col-span-2 bg-white p-3.5 rounded-2xl border border-amber-200">
+                            <div class="text-xs text-slate-500 mb-0.5">กองรายจ่ายทั่วไป</div>
+                            <div id="eqExpense" class="text-base font-bold font-num tabular-nums text-amber-600">฿0</div>
                         </div>
 
-                        <!-- Bucket 2: Emergency Fund -->
-                        <div class="p-3.5 rounded-xl border border-sky-100 bg-sky-50/40 space-y-2">
-                            <div class="flex justify-between items-center">
-                                <span class="text-sm font-semibold text-slate-800 flex items-center gap-2">
-                                    <span class="w-3 h-3 rounded-full bg-sky-500"></span> 2. เติมเงินสำรองฉุกเฉิน
-                                </span>
-                                <div class="text-right">
-                                    <span id="allocEfAmt" class="text-sm font-bold text-sky-600 font-num">฿0</span>
-                                    <span class="text-xs text-slate-500 font-num ml-1">(<span id="allocEfPctLabel">30</span>%)</span>
-                                </div>
-                            </div>
-                            <input type="range" id="allocEfSlider" min="0" max="100" step="1" value="30"
-                                oninput="handleSliderChange('ef', this.value)"
-                                class="w-full bg-sky-200 text-sky-600">
+                        <div class="md:col-span-1 text-slate-400 font-bold text-lg">−</div>
+
+                        <div class="md:col-span-2 bg-white p-3.5 rounded-2xl border border-rose-200">
+                            <div class="text-xs text-slate-500 mb-0.5">กองจ่ายบัตร/เดือน</div>
+                            <div id="eqDebtPay" class="text-base font-bold font-num tabular-nums text-rose-600">฿0</div>
                         </div>
 
-                        <!-- Bucket 3: Reward & Invest -->
-                        <div class="p-3.5 rounded-xl border border-emerald-100 bg-emerald-50/40 space-y-2">
-                            <div class="flex justify-between items-center">
-                                <span class="text-sm font-semibold text-slate-800 flex items-center gap-2">
-                                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span> 3. ให้รางวัลตัวเอง / ลงทุนต่อยอด
-                                </span>
-                                <div class="text-right">
-                                    <span id="allocRewardAmt" class="text-sm font-bold text-emerald-600 font-num">฿0</span>
-                                    <span class="text-xs text-slate-500 font-num ml-1">(<span id="allocRewardPctLabel">20</span>%)</span>
-                                </div>
-                            </div>
-                            <input type="range" id="allocRewardSlider" min="0" max="100" step="1" value="20"
-                                oninput="handleSliderChange('reward', this.value)"
-                                class="w-full bg-emerald-200 text-emerald-600">
-                        </div>
-
-                        <!-- Warning if total != 100% -->
-                        <div id="percentWarningBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between">
-                            <span><i class="fa-solid fa-triangle-exclamation mr-1"></i> สัดส่วนรวมยังไม่เท่ากับ 100% กรุณาปรับให้พอดี</span>
-                            <button type="button" onclick="normalizeSliders()" class="underline font-semibold ml-2">ปรับให้ครบ 100%</button>
+                        <div class="md:col-span-2 bg-slate-900 text-white p-3.5 rounded-2xl shadow-md">
+                            <div class="text-xs text-slate-300 mb-0.5">= เงินเหลือสุทธิ</div>
+                            <div id="eqNetResult" class="text-lg font-bold font-num tabular-nums text-emerald-400">฿0</div>
                         </div>
                     </div>
 
-                    <!-- Donut Chart Visual (5 cols) -->
-                    <div class="md:col-span-5 flex flex-col items-center justify-center p-4 bg-slate-50 rounded-2xl border border-slate-200/60">
-                        <div class="relative w-44 h-44">
-                            <svg viewBox="0 0 42 42" class="w-full h-full -rotate-90">
-                                <circle cx="21" cy="21" r="15.9155" fill="transparent" stroke="#e2e8f0" stroke-width="5"></circle>
-                                <circle id="donutSegDebt" cx="21" cy="21" r="15.9155" fill="transparent" stroke="#f43f5e" stroke-width="5" stroke-dasharray="50 50" stroke-dashoffset="0" class="transition-all duration-300"></circle>
-                                <circle id="donutSegEf" cx="21" cy="21" r="15.9155" fill="transparent" stroke="#0ea5e9" stroke-width="5" stroke-dasharray="30 70" stroke-dashoffset="-50" class="transition-all duration-300"></circle>
-                                <circle id="donutSegReward" cx="21" cy="21" r="15.9155" fill="transparent" stroke="#10b981" stroke-width="5" stroke-dasharray="20 80" stroke-dashoffset="-80" class="transition-all duration-300"></circle>
-                            </svg>
-                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
-                                <span class="text-[11px] text-slate-400">โบนัสสุทธิ</span>
-                                <span id="donutCenterAmt" class="text-sm font-bold text-slate-800 font-num">฿0</span>
+                    <!-- แถบสัดส่วนการใช้เงินเดือน -->
+                    <div class="space-y-2">
+                        <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden flex">
+                            <div id="barExpensePct" class="bg-amber-400 h-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="barDebtPct" class="bg-rose-500 h-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="barRemainPct" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex flex-wrap justify-between text-xs text-slate-600 gap-2">
+                            <div class="flex flex-wrap gap-4">
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> รายจ่ายทั่วไป <strong id="pctExpenseText" class="font-num">0%</strong></span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> จ่ายหนี้บัตร <strong id="pctDebtText" class="font-num">0%</strong></span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> เงินเหลือเก็บ <strong id="pctRemainText" class="font-num">0%</strong></span>
                             </div>
                         </div>
+                    </div>
 
-                        <div class="w-full mt-4 space-y-1.5 text-xs">
-                            <div class="flex justify-between">
-                                <span class="text-slate-600 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>โปะหนี้จริง</span>
-                                <strong id="legendActualDebt" class="font-num text-slate-800">฿0</strong>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-600 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>สำรองฉุกเฉิน</span>
-                                <strong id="legendActualEf" class="font-num text-slate-800">฿0</strong>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-600 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>รางวัล/ลงทุน</span>
-                                <strong id="legendActualReward" class="font-num text-slate-800">฿0</strong>
-                            </div>
-                        </div>
+                    <div id="monthlyAdviceBox" class="p-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-700 flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-info text-indigo-600 mt-0.5"></i>
+                        <span id="monthlyAdviceText">กรอกข้อมูลเงินเดือนและรายจ่ายด้านบนเพื่อดูคำแนะนำ</span>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- SECTION 4: Debt Payoff Strategy & Impact Summary -->
-        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm">4</span>
-                    <div>
-                        <h2 class="text-base sm:text-lg font-bold text-slate-900">จำลองแผนการโปะหนี้ & สรุปผลลัพธ์เปรียบเทียบ</h2>
-                        <p class="text-xs text-slate-500">เลือกกลยุทธ์การปิดหนี้เพื่อเปรียบเทียบดอกเบี้ยและระยะเวลาที่ประหยัดได้จริง</p>
+        <!-- ===================================================================== -->
+        <!-- ส่วนที่ 2: วิเคราะห์โบนัส "ควรเอาไปปิดบัตรไหนก่อนดี?" & เก็บสำรองเท่าไหร่ -->
+        <!-- ===================================================================== -->
+        <section class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-blue-600 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-2 text-white">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-heading font-bold text-xs sm:text-sm">ส่วนที่ 2</span>
+                    <h2 class="text-base sm:text-lg font-heading font-bold">ได้โบนัสมา ควรเอาไปปิดบัตรไหนก่อนดี & เก็บสำรองเท่าไหร่?</h2>
+                </div>
+                <span class="text-xs text-indigo-100">ดึงเฉพาะรายการ "บัตร/หนี้สิน" จากส่วนที่ 1 มาจัดลำดับปิดหนี้</span>
+            </div>
+
+            <div class="p-5 sm:p-7 space-y-7">
+                <!-- 2.1 กรอกยอดโบนัส & แถบเลื่อนแบ่งเงินโบนัส -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                    <!-- ซ้าย: ยอดโบนัส + Smart Advisor (5 cols) -->
+                    <div class="lg:col-span-5 bg-slate-50 rounded-2xl p-5 border border-slate-200 flex flex-col justify-between space-y-4">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm sm:text-base font-heading font-bold text-slate-900">
+                                    <i class="fa-solid fa-gift text-indigo-600 mr-1.5"></i> เงินโบนัสที่ได้รับ
+                                </h3>
+                                <div class="inline-flex bg-slate-200 p-0.5 rounded-lg text-xs font-medium">
+                                    <button type="button" id="bonusModeDirectBtn" onclick="setBonusMode('direct')" class="px-2.5 py-1 rounded-md transition">กรอกยอดสุทธิ</button>
+                                    <button type="button" id="bonusModeMonthsBtn" onclick="setBonusMode('months')" class="px-2.5 py-1 rounded-md transition">คิดจากจำนวนเดือน</button>
+                                </div>
+                            </div>
+
+                            <div id="bonusDirectBox">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">ยอดเงินโบนัสสุทธิที่จะได้รับจริง (บาท)</label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-600 font-bold text-lg font-num">฿</span>
+                                    <input type="number" id="bonusDirectNet" min="0" step="1000" oninput="handleBonusInput()"
+                                        class="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-indigo-200 bg-white focus:border-indigo-600 outline-none font-num font-bold text-2xl text-indigo-700 tabular-nums">
+                                </div>
+                            </div>
+
+                            <div id="bonusMonthsBox" class="hidden space-y-3">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">จำนวนเดือนโบนัส</label>
+                                        <div class="relative">
+                                            <input type="number" id="bonusMonths" min="0" max="24" step="0.25" oninput="handleBonusInput()"
+                                                class="w-full pl-3.5 pr-12 py-2.5 rounded-xl border border-slate-300 bg-white font-num font-bold text-base focus:border-indigo-600 outline-none">
+                                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">เดือน</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">หักภาษีประมาณ (%)</label>
+                                        <div class="relative">
+                                            <input type="number" id="bonusTaxRate" min="0" max="35" step="0.5" oninput="handleBonusInput()"
+                                                class="w-full pl-3.5 pr-8 py-2.5 rounded-xl border border-slate-300 bg-white font-num font-bold text-base focus:border-indigo-600 outline-none">
+                                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-xs text-slate-500 flex justify-between bg-white px-3 py-2 rounded-xl border border-slate-200">
+                                    <span>เงินเดือน <strong id="bonusSalaryRef" class="font-num text-slate-700">฿0</strong></span>
+                                    <span>โบนัสสุทธิ: <strong id="bonusCalcNetPreview" class="font-num text-indigo-600 text-sm">฿0</strong></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-robot text-amber-600"></i> คำแนะนำการจัดสรรโบนัส
+                                </span>
+                                <button type="button" onclick="applySmartRecommendation(true)"
+                                    class="text-xs px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-sm transition shrink-0">
+                                    ใช้สัดส่วนแนะนำ
+                                </button>
+                            </div>
+                            <p id="smartAdvisorReason" class="text-xs sm:text-sm text-amber-950 leading-relaxed">
+                                กำลังวิเคราะห์ข้อมูลบัตรและเงินสำรองของคุณ...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- ขวา: การ์ดสรุปเงินโบนัส 3 ก้อน + แถบเลื่อน (7 cols) -->
+                    <div class="lg:col-span-7 flex flex-col justify-between space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="p-4 rounded-2xl bg-rose-50 border-2 border-rose-200">
+                                <div class="flex items-center justify-between text-xs font-semibold text-rose-700 mb-1">
+                                    <span>1. งบเอาไปปิดบัตร</span>
+                                    <span id="cardDebtPct" class="px-2 py-0.5 rounded-full bg-rose-200/80 font-num">0%</span>
+                                </div>
+                                <div id="cardDebtAmt" class="text-xl sm:text-2xl font-bold font-num tabular-nums text-rose-600">฿0</div>
+                                <p id="cardDebtNote" class="text-[11px] text-rose-800 mt-1">นำไปปิดหนี้บัตรด้านล่าง</p>
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200">
+                                <div class="flex items-center justify-between text-xs font-semibold text-sky-700 mb-1">
+                                    <span>2. เก็บไว้สำรองฉุกเฉิน</span>
+                                    <span id="cardEfPct" class="px-2 py-0.5 rounded-full bg-sky-200/80 font-num">0%</span>
+                                </div>
+                                <div id="cardEfAmt" class="text-xl sm:text-2xl font-bold font-num tabular-nums text-sky-600">฿0</div>
+                                <p id="cardEfNote" class="text-[11px] text-sky-800 mt-1">สำรองรวมใหม่เป็น ฿0</p>
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
+                                <div class="flex items-center justify-between text-xs font-semibold text-emerald-700 mb-1">
+                                    <span>3. ใช้ส่วนตัว / ลงทุน</span>
+                                    <span id="cardRewardPct" class="px-2 py-0.5 rounded-full bg-emerald-200/80 font-num">0%</span>
+                                </div>
+                                <div id="cardRewardAmt" class="text-xl sm:text-2xl font-bold font-num tabular-nums text-emerald-600">฿0</div>
+                                <p class="text-[11px] text-emerald-800 mt-1">ให้รางวัลตัวเองหรือลงทุน</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs sm:text-sm font-bold text-slate-800">เลื่อนปรับสัดส่วนแบ่งเงินโบนัสเอง (รวม 100%)</span>
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-num">รวม 100%</span>
+                            </div>
+
+                            <div class="space-y-3.5">
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold mb-1">
+                                        <span class="text-rose-700">เอาไปปิดหนี้บัตร (<span id="lblDebtPct" class="font-num">0</span>%)</span>
+                                        <span id="lblDebtAmt" class="font-num text-rose-600">฿0</span>
+                                    </div>
+                                    <input type="range" id="sliderDebt" min="0" max="100" step="1" value="70"
+                                        oninput="handleSliderChange('debt', this.value)"
+                                        class="w-full bg-rose-200 text-rose-600">
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold mb-1">
+                                        <span class="text-sky-700">เก็บไว้สำรองฉุกเฉิน (<span id="lblEfPct" class="font-num">0</span>%)</span>
+                                        <span id="lblEfAmt" class="font-num text-sky-600">฿0</span>
+                                    </div>
+                                    <input type="range" id="sliderEf" min="0" max="100" step="1" value="25"
+                                        oninput="handleSliderChange('ef', this.value)"
+                                        class="w-full bg-sky-200 text-sky-600">
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold mb-1">
+                                        <span class="text-emerald-700">ใช้ส่วนตัว / ลงทุน (<span id="lblRewardPct" class="font-num">0</span>%)</span>
+                                        <span id="lblRewardAmt" class="font-num text-emerald-600">฿0</span>
+                                    </div>
+                                    <input type="range" id="sliderReward" min="0" max="100" step="1" value="5"
+                                        oninput="handleSliderChange('reward', this.value)"
+                                        class="w-full bg-emerald-200 text-emerald-600">
+                                </div>
+                            </div>
+
+                            <p id="debtOverflowAlert" class="hidden text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl font-medium"></p>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Strategy Selector -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
-                        <button type="button" id="stratAvalancheBtn" onclick="setStrategy('avalanche')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-mountain"></i> Avalanche (ดอกเบี้ยสูงสุดก่อน)
-                        </button>
-                        <button type="button" id="stratSnowballBtn" onclick="setStrategy('snowball')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-snowflake"></i> Snowball (ยอดน้อยสุดก่อน)
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Strategy Description & Monthly Extra Cashflow Option -->
-            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div class="text-xs sm:text-sm text-slate-700">
-                    <span id="strategyExplainText" class="font-medium"></span>
-                </div>
-                <div class="flex items-center gap-3 shrink-0 bg-white px-3.5 py-2 rounded-xl border border-slate-200">
-                    <label class="text-xs font-medium text-slate-700 whitespace-nowrap">โปะเพิ่มรายเดือนจากสภาพคล่อง (฿):</label>
-                    <input type="number" id="monthlyExtraPay" min="0" step="500" value="0" oninput="runAllCalculations()"
-                        class="w-28 px-2.5 py-1 rounded-lg border border-slate-200 font-num text-sm text-right focus:border-indigo-500 outline-none">
-                    <button type="button" onclick="useHalfSurplus()" class="text-xs text-indigo-600 hover:underline whitespace-nowrap">ใช้ 50% เงินเหลือ</button>
-                </div>
-            </div>
-
-            <!-- Impact Comparison Cards (Before vs After Bonus) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-100">
-                    <div class="text-xs text-rose-700 font-medium mb-1">ยอดหนี้รวมลดลงทันที</div>
-                    <div id="impactDebtReduced" class="text-xl sm:text-2xl font-bold text-rose-600 font-num">฿0</div>
-                    <div id="impactDebtBeforeAfter" class="text-xs text-slate-600 mt-1 font-num">฿0 → ฿0</div>
-                </div>
-
-                <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100">
-                    <div class="text-xs text-emerald-800 font-medium mb-1">ประหยัดดอกเบี้ยรวมตลอดสัญญา</div>
-                    <div id="impactInterestSaved" class="text-xl sm:text-2xl font-bold text-emerald-600 font-num">฿0</div>
-                    <div id="impactInterestBeforeAfter" class="text-xs text-slate-600 mt-1 font-num">ดอกเบี้ยรวม ฿0 → ฿0</div>
-                </div>
-
-                <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100">
-                    <div class="text-xs text-indigo-800 font-medium mb-1">ปลดหนี้เร็วขึ้น</div>
-                    <div id="impactMonthsSaved" class="text-xl sm:text-2xl font-bold text-indigo-600 font-num">0 เดือน</div>
-                    <div id="impactTimeBeforeAfter" class="text-xs text-slate-600 mt-1 font-num">จาก 0 เดือน เหลือ 0 เดือน</div>
-                </div>
-
-                <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-100">
-                    <div class="text-xs text-sky-800 font-medium mb-1">ความมั่นคงเงินสำรองฉุกเฉิน</div>
-                    <div id="impactEfAfter" class="text-xl sm:text-2xl font-bold text-sky-600 font-num">0 เดือน</div>
-                    <div id="impactEfBeforeAfter" class="text-xs text-slate-600 mt-1 font-num">เพิ่มขึ้นจากเดิม 0 เดือน</div>
-                </div>
-            </div>
-
-            <!-- Visual Bar Chart Comparison: Before Bonus vs After Bonus -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="p-4 sm:p-5 rounded-2xl border border-slate-200/80 bg-slate-50/50 space-y-4">
-                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-chart-bar text-indigo-500"></i> เปรียบเทียบเงินต้นรวม & ดอกเบี้ยรวมที่ต้องจ่าย
-                    </h3>
-
-                    <div class="space-y-4">
-                        <!-- Before Bonus Bar -->
+                <!-- 2.2 คำตอบชัดเจน: "ควรเอาโบนัสไปปิดบัตรไหนก่อนดี?" (เลือกวิธีจัดลำดับ + การ์ดทีละใบ) -->
+                <div class="border-t border-slate-200 pt-6 space-y-5">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="font-medium text-slate-700">ก่อนนำโบนัสไปโปะ (จ่ายตามปกติ)</span>
-                                <span id="barBeforeTotalText" class="font-bold font-num text-slate-800">รวม ฿0</span>
-                            </div>
-                            <div class="w-full h-6 bg-slate-200 rounded-xl overflow-hidden flex">
-                                <div id="barBeforePrincipal" class="bg-slate-600 h-full transition-all duration-500" style="width: 70%"></div>
-                                <div id="barBeforeInterest" class="bg-rose-500 h-full transition-all duration-500" style="width: 30%"></div>
-                            </div>
+                            <h3 class="text-base sm:text-lg font-heading font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-ranking-star text-indigo-600"></i> แผนแนะนำลำดับการปิดบัตร: ควรเอาโบนัสไปปิดบัตรไหนก่อนดี?
+                            </h3>
+                            <p id="strategyExplainText" class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                                เรียงตามอัตราดอกเบี้ยสูงสุดก่อน เพื่อหยุดดอกเบี้ยแพงและประหยัดเงินได้มากที่สุด
+                            </p>
                         </div>
 
-                        <!-- After Bonus Bar -->
-                        <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="font-medium text-emerald-700">หลังใช้โบนัสโปะหนี้ตามแผน</span>
-                                <span id="barAfterTotalText" class="font-bold font-num text-emerald-700">รวม ฿0</span>
-                            </div>
-                            <div class="w-full h-6 bg-slate-200 rounded-xl overflow-hidden flex">
-                                <div id="barAfterPrincipal" class="bg-indigo-600 h-full transition-all duration-500" style="width: 50%"></div>
-                                <div id="barAfterInterest" class="bg-amber-400 h-full transition-all duration-500" style="width: 15%"></div>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-wrap gap-4 text-xs text-slate-600 pt-1">
-                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-600"></span> เงินต้นเดิม</span>
-                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span> ดอกเบี้ยเดิม</span>
-                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-600"></span> เงินต้นคงเหลือหลังโปะ</span>
-                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400"></span> ดอกเบี้ยใหม่ (ลดลง)</span>
+                        <!-- สลับ 2 กลยุทธ์การจัดลำดับปิดบัตร -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 shrink-0">
+                            <button type="button" id="stratHighRateBtn" onclick="setStrategy('avalanche')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition text-left sm:text-center">
+                                <i class="fa-solid fa-fire text-rose-500 mr-1"></i> ปิดดอกเบี้ยแพงสุดก่อน (แนะนำ)
+                            </button>
+                            <button type="button" id="stratLowBalBtn" onclick="setStrategy('snowball')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition text-left sm:text-center">
+                                <i class="fa-solid fa-bolt text-amber-500 mr-1"></i> ปิดยอดน้อยสุดให้หมดใบก่อน
+                            </button>
                         </div>
                     </div>
-                </div>
 
-                <!-- Payoff Order Insights Box -->
-                <div class="p-4 sm:p-5 rounded-2xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between">
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-2">
-                            <i class="fa-solid fa-route text-emerald-600"></i> สรุปแผนปฏิบัติการ (Action Plan)
-                        </h3>
-                        <ul id="actionPlanList" class="space-y-2 text-xs sm:text-sm text-slate-700 mt-3">
-                            <!-- Populated via JS -->
-                        </ul>
-                    </div>
-                    <div id="unpayableWarning" class="hidden mt-3 p-3 rounded-xl bg-rose-100 text-rose-800 text-xs font-medium">
-                        <i class="fa-solid fa-circle-exclamation mr-1"></i> พบรายการหนี้ที่ยอดผ่อนขั้นต่ำน้อยกว่าดอกเบี้ยรายเดือน แนะนำให้นำโบนัสไปลดเงินต้นหรือเพิ่มยอดผ่อนรายเดือนทันที
-                    </div>
-                </div>
-            </div>
+                    <!-- สรุป 4 ตัวเลขผลลัพธ์หลังเอาโบนัสไปปิดบัตร -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                        <div class="p-4 rounded-2xl bg-slate-900 text-white">
+                            <div class="text-xs text-slate-300 mb-1">ปิดบัตรหมดเกลี้ยง (เหลือ 0 บาท)</div>
+                            <div id="resClosedCards" class="text-xl sm:text-2xl font-bold font-num text-emerald-400">0 ใบ</div>
+                            <div id="resTotalCardsSub" class="text-[11px] text-slate-400 mt-1">จากหนี้บัตรทั้งหมด 0 ใบ</div>
+                        </div>
 
-            <!-- Detailed Bonus Debt Payoff Plan Table -->
-            <div>
-                <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3">ตารางแผนการใช้โบนัสโปะหนี้รายก้อน (เรียงตามกลยุทธ์ที่เลือก)</h3>
-                <div class="overflow-x-auto rounded-2xl border border-slate-200">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50 border-b border-slate-200 text-xs text-slate-600 uppercase">
-                                <th class="py-3 px-4 font-semibold">ลำดับ</th>
-                                <th class="py-3 px-4 font-semibold">รายการหนี้ (ดอกเบี้ย)</th>
-                                <th class="py-3 px-4 font-semibold text-right">ยอดหนี้เดิม</th>
-                                <th class="py-3 px-4 font-semibold text-right">โบนัสที่นำไปโปะ</th>
-                                <th class="py-3 px-4 font-semibold text-right">คงเหลือหลังโปะ</th>
-                                <th class="py-3 px-4 font-semibold text-center">สถานะหลังโปะ</th>
-                            </tr>
-                        </thead>
-                        <tbody id="payoffPlanBody" class="divide-y divide-slate-100 text-sm bg-white">
-                            <!-- Populated via JS -->
-                        </tbody>
-                    </table>
+                        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                            <div class="text-xs text-emerald-800 font-medium mb-1">เดือนหน้ามีเงินเหลือเพิ่มอีก</div>
+                            <div id="resMonthlyFreed" class="text-xl sm:text-2xl font-bold font-num text-emerald-600">+฿0 / เดือน</div>
+                            <div id="resNewCashflowSub" class="text-[11px] text-emerald-800 mt-1">เงินเหลือสุทธิเพิ่มเป็น ฿0/ด.</div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200">
+                            <div class="text-xs text-indigo-800 font-medium mb-1">ยอดหนี้บัตรคงค้างรวมใหม่</div>
+                            <div id="resRemainingDebt" class="text-xl sm:text-2xl font-bold font-num text-indigo-700">฿0</div>
+                            <div id="resDebtBeforeAfterSub" class="text-[11px] text-indigo-800 mt-1">ลดลงจากเดิม ฿0</div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                            <div class="text-xs text-amber-900 font-medium mb-1">ประหยัดดอกเบี้ยต่อปีประมาณ</div>
+                            <div id="resInterestSavedYear" class="text-xl sm:text-2xl font-bold font-num text-amber-600">฿0 / ปี</div>
+                            <div class="text-[11px] text-amber-800 mt-1">จากยอดเงินต้นที่ตัดออกไปทันที</div>
+                        </div>
+                    </div>
+
+                    <!-- การ์ดแนะนำลำดับการปิดบัตรทีละใบ (Action Plan Cards) -->
+                    <div id="cardActionPlanList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Render by JS -->
+                    </div>
                 </div>
             </div>
         </section>
@@ -669,80 +582,83 @@
     </main>
 
     <script>
-        // ==========================================
-        // 1. STATE & DEFAULT SAMPLE DATA
-        // ==========================================
-        const STORAGE_KEY = 'finplan_th_bonus_debt_v1';
+        // =====================================================================
+        // 1. STATE & SAMPLE DATA (Unified Expenses + Cards)
+        // =====================================================================
+        const STORAGE_KEY = 'finplan_thai_unified_v3';
 
-        const SAMPLE_STATE = {
-            monthlyIncome: 45000,
-            monthlyExpense: 18000,
-            currentEmergency: 55000,
-            efTargetMonths: 6,
-            bonusMode: 'calc', // 'calc' | 'direct'
-            bonusBaseSalary: 45000,
-            bonusMonths: 2.5,
+        const SAMPLE_DATA = {
+            monthlyIncome: 38000,
+            currentEmergency: 25000,
+            bonusMode: 'direct',
+            bonusDirectNet: 75000,
+            bonusMonths: 2,
             bonusTaxRate: 5,
-            bonusDirectNet: 100000,
-            allocDebtPct: 55,
+            allocDebtPct: 70,
             allocEfPct: 25,
-            allocRewardPct: 20,
-            strategy: 'avalanche', // 'avalanche' | 'snowball'
-            monthlyExtraPay: 2000,
-            debts: [
-                { id: 'd1', name: 'บัตรกดเงินสด Speedy', balance: 28000, rate: 25.0, minPay: 1500 },
-                { id: 'd2', name: 'บัตรเครดิต Platinum', balance: 45000, rate: 16.0, minPay: 2500 },
-                { id: 'd3', name: 'สินเชื่อรถยนต์', balance: 185000, rate: 4.5, minPay: 6500 },
-                { id: 'd4', name: 'กยศ.', balance: 62000, rate: 1.0, minPay: 1200 }
+            allocRewardPct: 5,
+            strategy: 'avalanche', // 'avalanche' (ดอกเบี้ยสูงก่อน) | 'snowball' (ยอดน้อยก่อน)
+            items: [
+                { id: 'e1', type: 'general', name: 'ค่าเช่าห้อง / คอนโด', monthlyPay: 6500, totalBalance: 0, interestRate: 0 },
+                { id: 'e2', type: 'general', name: 'ค่ากินอยู่ / อาหารรายเดือน', monthlyPay: 6000, totalBalance: 0, interestRate: 0 },
+                { id: 'e3', type: 'general', name: 'ค่าน้ำ - ค่าไฟ - ค่าเน็ตมือถือ', monthlyPay: 2200, totalBalance: 0, interestRate: 0 },
+                { id: 'e4', type: 'general', name: 'ค่าเดินทางไปทำงาน', monthlyPay: 1800, totalBalance: 0, interestRate: 0 },
+                { id: 'c1', type: 'card', name: 'บัตรกดเงินสด', monthlyPay: 1500, totalBalance: 24000, interestRate: 25 },
+                { id: 'c2', type: 'card', name: 'บัตรเครดิต KBank', monthlyPay: 2500, totalBalance: 38000, interestRate: 16 },
+                { id: 'c3', type: 'card', name: 'บัตรเครดิต KTC', monthlyPay: 1500, totalBalance: 18500, interestRate: 16 },
+                { id: 'c4', type: 'card', name: 'สินเชื่อส่วนบุคคล', monthlyPay: 3000, totalBalance: 55000, interestRate: 22 }
             ]
         };
 
-        let state = JSON.parse(JSON.stringify(SAMPLE_STATE));
+        let state = JSON.parse(JSON.stringify(SAMPLE_DATA));
+        let formItemType = 'general'; // 'general' | 'card'
+        let listFilter = 'all'; // 'all' | 'general' | 'card'
 
-        // ==========================================
-        // 2. UTILITY & FORMATTING FUNCTIONS
-        // ==========================================
-        function fmtCurrency(num) {
-            const val = Number(num) || 0;
-            return '฿' + Math.round(val).toLocaleString('th-TH');
+        // =====================================================================
+        // 2. HELPERS & NOTIFICATIONS
+        // =====================================================================
+        function fmtBath(num) {
+            const n = Number(num) || 0;
+            const sign = n < 0 ? '-' : '';
+            return sign + '฿' + Math.round(Math.abs(n)).toLocaleString('th-TH');
         }
 
-        function fmtNumber(num, decimals = 1) {
-            const val = Number(num) || 0;
-            return val.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: decimals });
+        function fmtNum(num, dec = 1) {
+            return (Number(num) || 0).toLocaleString('th-TH', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: dec
+            });
         }
 
-        function showToast(message, type = 'success') {
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function showToast(msg, type = 'success') {
             const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            const colors = type === 'success'
-                ? 'bg-slate-900 text-white'
-                : type === 'warning'
-                ? 'bg-amber-600 text-white'
-                : 'bg-rose-600 text-white';
-
-            toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 pointer-events-auto`;
-            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info'}"></i> <span>${message}</span>`;
-            container.appendChild(toast);
-
+            const el = document.createElement('div');
+            const bg = type === 'success' ? 'bg-slate-900 text-white' : 'bg-amber-600 text-white';
+            el.className = `${bg} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 pointer-events-auto`;
+            el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info'}"></i><span>${msg}</span>`;
+            container.appendChild(el);
             setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(10px)';
-                setTimeout(() => toast.remove(), 300);
-            }, 2800);
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 2600);
         }
 
-        // Custom Modal Handlers (Replaces confirm/alert)
-        let modalConfirmCallback = null;
-        function openModal(title, bodyHtml, confirmText, confirmClass, onConfirm) {
+        let modalCallback = null;
+        function openModal(title, body, confirmLabel, btnColor, onConfirm) {
             document.getElementById('modalTitle').textContent = title;
-            document.getElementById('modalBody').innerHTML = bodyHtml;
-            const confirmBtn = document.getElementById('modalConfirmBtn');
-            confirmBtn.textContent = confirmText;
-            confirmBtn.className = `px-4 py-2.5 rounded-xl text-white font-medium text-sm transition ${confirmClass}`;
-            modalConfirmCallback = onConfirm;
-            confirmBtn.onclick = () => {
-                if (modalConfirmCallback) modalConfirmCallback();
+            document.getElementById('modalBody').textContent = body;
+            const btn = document.getElementById('modalConfirmBtn');
+            btn.textContent = confirmLabel;
+            btn.className = `px-4 py-2.5 rounded-xl text-white font-medium text-sm transition ${btnColor}`;
+            modalCallback = onConfirm;
+            btn.onclick = () => {
+                if (modalCallback) modalCallback();
                 closeModal();
             };
             const modal = document.getElementById('customModal');
@@ -754,17 +670,12 @@
             const modal = document.getElementById('customModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
-            modalConfirmCallback = null;
         }
 
         function saveState() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-                const badge = document.getElementById('saveStatus');
-                badge.classList.remove('opacity-50');
-            } catch (e) {
-                console.error('Failed saving state:', e);
-            }
+            } catch (e) {}
         }
 
         function loadState() {
@@ -772,163 +683,210 @@
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    state = { ...JSON.parse(JSON.stringify(SAMPLE_STATE)), ...parsed };
+                    state = { ...JSON.parse(JSON.stringify(SAMPLE_DATA)), ...parsed };
+                    if (!Array.isArray(state.items)) state.items = [];
                 }
             } catch (e) {
-                state = JSON.parse(JSON.stringify(SAMPLE_STATE));
+                state = JSON.parse(JSON.stringify(SAMPLE_DATA));
             }
         }
 
-        // ==========================================
-        // 3. INPUT HANDLERS & UI SYNC
-        // ==========================================
-        function syncInputsFromState() {
-            document.getElementById('monthlyIncome').value = state.monthlyIncome;
-            document.getElementById('monthlyExpense').value = state.monthlyExpense;
-            document.getElementById('currentEmergency').value = state.currentEmergency;
-            document.getElementById('bonusBaseSalary').value = state.bonusBaseSalary;
-            document.getElementById('bonusMonths').value = state.bonusMonths;
-            document.getElementById('bonusTaxRate').value = state.bonusTaxRate;
-            document.getElementById('bonusDirectNet').value = state.bonusDirectNet;
-            document.getElementById('monthlyExtraPay').value = state.monthlyExtraPay || 0;
+        // =====================================================================
+        // 3. FORM & UNIFIED EXPENSE LIST (SECTION 1)
+        // =====================================================================
+        function setFormItemType(type) {
+            formItemType = type;
+            const genBtn = document.getElementById('typeGeneralBtn');
+            const cardBtn = document.getElementById('typeCardBtn');
+            const presetGen = document.getElementById('presetGeneralChips');
+            const presetCard = document.getElementById('presetCardChips');
+            const cardExtra = document.getElementById('cardExtraFields');
+            const totalBalInput = document.getElementById('itemTotalBalance');
+            const rateInput = document.getElementById('itemInterestRate');
 
-            document.getElementById('allocDebtSlider').value = state.allocDebtPct;
-            document.getElementById('allocEfSlider').value = state.allocEfPct;
-            document.getElementById('allocRewardSlider').value = state.allocRewardPct;
+            if (type === 'general') {
+                genBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border-2 border-amber-500 bg-amber-50 text-amber-900 shadow-sm transition';
+                cardBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition';
+                presetGen.classList.remove('hidden');
+                presetCard.classList.add('hidden');
+                cardExtra.classList.add('hidden');
+                totalBalInput.required = false;
+                rateInput.required = false;
 
-            updateEfTargetUI();
-            updateBonusModeUI();
-            updateStrategyUI();
+                document.getElementById('lblItemName').textContent = 'ชื่อรายการค่าใช้จ่ายทั่วไป';
+                document.getElementById('itemName').placeholder = 'เช่น ค่าเช่าห้อง, ค่ากินอยู่, ค่าน้ำไฟ';
+                document.getElementById('lblMonthlyPay').textContent = 'จำนวนเงินที่จ่ายต่อเดือน (บาท)';
+            } else {
+                cardBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border-2 border-rose-500 bg-rose-50 text-rose-900 shadow-sm transition';
+                genBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition';
+                presetCard.classList.remove('hidden');
+                presetGen.classList.add('hidden');
+                cardExtra.classList.remove('hidden');
+                totalBalInput.required = true;
+                rateInput.required = true;
+
+                document.getElementById('lblItemName').textContent = 'ชื่อบัตร / รายการหนี้สิน';
+                document.getElementById('itemName').placeholder = 'เช่น บัตรเครดิต KBank, บัตรกดเงินสด';
+                document.getElementById('lblMonthlyPay').textContent = 'ยอดจ่ายขั้นต่ำ / ผ่อนต่อเดือน (บาท)';
+            }
         }
 
-        function handleCashflowInput() {
-            state.monthlyIncome = Math.max(0, Number(document.getElementById('monthlyIncome').value) || 0);
-            state.monthlyExpense = Math.max(0, Number(document.getElementById('monthlyExpense').value) || 0);
-            state.currentEmergency = Math.max(0, Number(document.getElementById('currentEmergency').value) || 0);
-            runAllCalculations();
+        function presetItem(type, name, rate) {
+            setFormItemType(type);
+            document.getElementById('itemName').value = name;
+            if (type === 'card') {
+                document.getElementById('itemInterestRate').value = rate;
+            }
+            document.getElementById('itemMonthlyPay').focus();
         }
 
-        function setEfTarget(months) {
-            state.efTargetMonths = months;
-            updateEfTargetUI();
-            runAllCalculations();
+        function setItemRate(rate) {
+            document.getElementById('itemInterestRate').value = rate;
         }
 
-        function updateEfTargetUI() {
-            document.querySelectorAll('.ef-btn').forEach(btn => {
-                const m = Number(btn.getAttribute('data-months'));
-                if (m === state.efTargetMonths) {
-                    btn.className = 'ef-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold border border-sky-600 bg-sky-50 text-sky-700 transition shadow-sm';
+        function handleSaveItem(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editingItemId').value;
+            const name = document.getElementById('itemName').value.trim();
+            const monthlyPay = Math.max(1, Number(document.getElementById('itemMonthlyPay').value) || 0);
+            const totalBalance = formItemType === 'card'
+                ? Math.max(1, Number(document.getElementById('itemTotalBalance').value) || 0)
+                : 0;
+            const interestRate = formItemType === 'card'
+                ? Math.max(0, Number(document.getElementById('itemInterestRate').value) || 0)
+                : 0;
+
+            if (!name) return;
+
+            const newItem = {
+                id: editId || ('item_' + Date.now()),
+                type: formItemType,
+                name,
+                monthlyPay,
+                totalBalance,
+                interestRate
+            };
+
+            if (editId) {
+                const idx = state.items.findIndex(i => i.id === editId);
+                if (idx > -1) {
+                    state.items[idx] = newItem;
+                    showToast(`แก้ไขรายการ "${name}" เรียบร้อย`);
+                }
+            } else {
+                state.items.push(newItem);
+                showToast(`เพิ่ม "${name}" เรียบร้อย`);
+            }
+
+            resetItemForm();
+            recalculateAll();
+        }
+
+        function editItem(id) {
+            const item = state.items.find(i => i.id === id);
+            if (!item) return;
+
+            setFormItemType(item.type);
+            document.getElementById('editingItemId').value = item.id;
+            document.getElementById('itemName').value = item.name;
+            document.getElementById('itemMonthlyPay').value = item.monthlyPay;
+            if (item.type === 'card') {
+                document.getElementById('itemTotalBalance').value = item.totalBalance;
+                document.getElementById('itemInterestRate').value = item.interestRate;
+            }
+
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            const submitBtn = document.getElementById('submitItemBtn');
+            submitBtn.innerHTML = `<i class="fa-solid fa-check"></i> <span>บันทึกการแก้ไข</span>`;
+            submitBtn.classList.replace('bg-slate-900', 'bg-emerald-600');
+            submitBtn.classList.replace('hover:bg-slate-800', 'hover:bg-emerald-700');
+            document.getElementById('itemName').focus();
+        }
+
+        function resetItemForm() {
+            document.getElementById('editingItemId').value = '';
+            document.getElementById('itemForm').reset();
+            setFormItemType(formItemType);
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+            const submitBtn = document.getElementById('submitItemBtn');
+            submitBtn.innerHTML = `<i class="fa-solid fa-plus"></i> <span>บันทึกรายการ</span>`;
+            submitBtn.classList.replace('bg-emerald-600', 'bg-slate-900');
+            submitBtn.classList.replace('hover:bg-emerald-700', 'hover:bg-slate-800');
+        }
+
+        function deleteItem(id) {
+            const target = state.items.find(i => i.id === id);
+            state.items = state.items.filter(i => i.id !== id);
+            if (document.getElementById('editingItemId').value === id) resetItemForm();
+            if (target) showToast(`ลบ "${target.name}" แล้ว`, 'warning');
+            recalculateAll();
+        }
+
+        function setListFilter(filter) {
+            listFilter = filter;
+            updateFilterTabsUI();
+            renderExpenseTable();
+        }
+
+        function updateFilterTabsUI() {
+            const tabs = {
+                all: document.getElementById('filterAllBtn'),
+                general: document.getElementById('filterGeneralBtn'),
+                card: document.getElementById('filterCardBtn')
+            };
+            Object.entries(tabs).forEach(([key, btn]) => {
+                if (key === listFilter) {
+                    btn.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition';
                 } else {
-                    btn.className = 'ef-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+                    btn.className = 'px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition';
                 }
             });
         }
 
-        // ==========================================
-        // 4. DEBT CRUD OPERATIONS
-        // ==========================================
-        function quickFillDebt(name, rate) {
-            document.getElementById('debtName').value = name;
-            document.getElementById('debtRate').value = rate;
-            document.getElementById('debtBalance').focus();
-        }
+        function renderExpenseTable() {
+            const tbody = document.getElementById('expenseTableBody');
+            const empty = document.getElementById('emptyListState');
 
-        function handleSaveDebt(e) {
-            e.preventDefault();
-            const editId = document.getElementById('editingDebtId').value;
-            const name = document.getElementById('debtName').value.trim();
-            const balance = Math.max(1, Number(document.getElementById('debtBalance').value) || 0);
-            const rate = Math.max(0, Number(document.getElementById('debtRate').value) || 0);
-            const minPay = Math.max(1, Number(document.getElementById('debtMinPay').value) || 0);
+            const generalItems = state.items.filter(i => i.type === 'general');
+            const cardItems = state.items.filter(i => i.type === 'card');
 
-            if (!name) return;
+            document.getElementById('cntAll').textContent = state.items.length;
+            document.getElementById('cntGeneral').textContent = generalItems.length;
+            document.getElementById('cntCard').textContent = cardItems.length;
 
-            if (editId) {
-                const idx = state.debts.findIndex(d => d.id === editId);
-                if (idx > -1) {
-                    state.debts[idx] = { id: editId, name, balance, rate, minPay };
-                    showToast(`อัปเดต "${name}" เรียบร้อยแล้ว`);
-                }
-            } else {
-                const newId = 'd_' + Date.now();
-                state.debts.push({ id: newId, name, balance, rate, minPay });
-                showToast(`เพิ่มรายการ "${name}" แล้ว`);
-            }
+            const filtered = listFilter === 'all'
+                ? state.items
+                : state.items.filter(i => i.type === listFilter);
 
-            resetDebtForm();
-            runAllCalculations();
-        }
-
-        function editDebt(id) {
-            const debt = state.debts.find(d => d.id === id);
-            if (!debt) return;
-            document.getElementById('editingDebtId').value = debt.id;
-            document.getElementById('debtName').value = debt.name;
-            document.getElementById('debtBalance').value = debt.balance;
-            document.getElementById('debtRate').value = debt.rate;
-            document.getElementById('debtMinPay').value = debt.minPay;
-
-            document.getElementById('cancelEditBtn').classList.remove('hidden');
-            const submitBtn = document.getElementById('submitDebtBtn');
-            submitBtn.innerHTML = `<i class="fa-solid fa-check"></i> <span>บันทึกการแก้ไข</span>`;
-            submitBtn.classList.replace('bg-indigo-600', 'bg-emerald-600');
-            submitBtn.classList.replace('hover:bg-indigo-700', 'hover:bg-emerald-700');
-            document.getElementById('debtName').focus();
-        }
-
-        function resetDebtForm() {
-            document.getElementById('editingDebtId').value = '';
-            document.getElementById('debtForm').reset();
-            document.getElementById('cancelEditBtn').classList.add('hidden');
-            const submitBtn = document.getElementById('submitDebtBtn');
-            submitBtn.innerHTML = `<i class="fa-solid fa-plus"></i> <span>เพิ่มรายการหนี้</span>`;
-            submitBtn.classList.replace('bg-emerald-600', 'bg-indigo-600');
-            submitBtn.classList.replace('hover:bg-emerald-700', 'hover:bg-indigo-700');
-        }
-
-        function deleteDebt(id) {
-            const debt = state.debts.find(d => d.id === id);
-            if (!debt) return;
-            state.debts = state.debts.filter(d => d.id !== id);
-            if (document.getElementById('editingDebtId').value === id) {
-                resetDebtForm();
-            }
-            showToast(`ลบรายการ "${debt.name}" แล้ว`, 'warning');
-            runAllCalculations();
-        }
-
-        function renderDebtTable() {
-            const tbody = document.getElementById('debtTableBody');
-            const emptyState = document.getElementById('emptyDebtState');
-
-            if (state.debts.length === 0) {
+            if (filtered.length === 0) {
                 tbody.innerHTML = '';
-                emptyState.classList.remove('hidden');
+                empty.classList.remove('hidden');
                 return;
             }
-            emptyState.classList.add('hidden');
 
-            tbody.innerHTML = state.debts.map(d => {
-                const rateBadge = d.rate >= 15
-                    ? 'bg-rose-100 text-rose-700'
-                    : d.rate >= 7
-                    ? 'bg-amber-100 text-amber-700'
-                    : 'bg-emerald-100 text-emerald-700';
+            empty.classList.add('hidden');
+            tbody.innerHTML = filtered.map(item => {
+                const isCard = item.type === 'card';
+                const badge = isCard
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700"><i class="fa-solid fa-credit-card"></i> บัตร/หนี้สิน</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800"><i class="fa-solid fa-bag-shopping"></i> รายจ่ายทั่วไป</span>`;
 
                 return `
-                    <tr class="hover:bg-slate-50/80 transition">
-                        <td class="py-3 pr-3 font-medium text-slate-900">${escapeHtml(d.name)}</td>
-                        <td class="py-3 px-3 text-right font-num tabular-nums font-semibold text-slate-800">${fmtCurrency(d.balance)}</td>
-                        <td class="py-3 px-3 text-right font-num tabular-nums">
-                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${rateBadge}">${fmtNumber(d.rate, 2)}%</span>
+                    <tr class="${isCard ? 'bg-rose-50/25 hover:bg-rose-50/50' : 'hover:bg-slate-50'} transition">
+                        <td class="py-3 px-4 whitespace-nowrap">${badge}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(item.name)}</td>
+                        <td class="py-3 px-4 text-right font-num tabular-nums font-bold ${isCard ? 'text-rose-600' : 'text-slate-800'}">${fmtBath(item.monthlyPay)}</td>
+                        <td class="py-3 px-4 text-right font-num tabular-nums font-bold text-slate-900">
+                            ${isCard ? fmtBath(item.totalBalance) : '<span class="text-slate-300 font-normal">-</span>'}
                         </td>
-                        <td class="py-3 px-3 text-right font-num tabular-nums text-slate-600">${fmtCurrency(d.minPay)}</td>
-                        <td class="py-3 pl-3 text-right whitespace-nowrap">
-                            <button onclick="editDebt('${d.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 transition" title="แก้ไข">
+                        <td class="py-3 px-4 text-right font-num">
+                            ${isCard ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${item.interestRate >= 20 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${fmtNum(item.interestRate, 2)}%</span>` : '<span class="text-slate-300">-</span>'}
+                        </td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <button onclick="editItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 transition" title="แก้ไข">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </button>
-                            <button onclick="deleteDebt('${d.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition" title="ลบ">
+                            <button onclick="deleteItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition" title="ลบ">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </td>
@@ -937,561 +895,435 @@
             }).join('');
         }
 
-        function escapeHtml(str) {
-            return String(str).replace(/[&<>"']/g, s => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[s]));
+        // =====================================================================
+        // 4. INPUT SYNC & BONUS ALLOCATION (SECTION 2)
+        // =====================================================================
+        function syncInputsFromState() {
+            document.getElementById('monthlyIncome').value = state.monthlyIncome;
+            document.getElementById('currentEmergency').value = state.currentEmergency;
+
+            document.getElementById('bonusDirectNet').value = state.bonusDirectNet;
+            document.getElementById('bonusMonths').value = state.bonusMonths;
+            document.getElementById('bonusTaxRate').value = state.bonusTaxRate;
+
+            document.getElementById('sliderDebt').value = state.allocDebtPct;
+            document.getElementById('sliderEf').value = state.allocEfPct;
+            document.getElementById('sliderReward').value = state.allocRewardPct;
+
+            setFormItemType(formItemType);
+            updateFilterTabsUI();
+            updateBonusModeUI();
+            updateStrategyUI();
         }
 
-        // ==========================================
-        // 5. BONUS CALCULATOR & ALLOCATION SLIDERS
-        // ==========================================
+        function handleBaseInput() {
+            state.monthlyIncome = Math.max(0, Number(document.getElementById('monthlyIncome').value) || 0);
+            state.currentEmergency = Math.max(0, Number(document.getElementById('currentEmergency').value) || 0);
+            recalculateAll();
+        }
+
         function setBonusMode(mode) {
             state.bonusMode = mode;
             updateBonusModeUI();
-            runAllCalculations();
+            recalculateAll();
         }
 
         function updateBonusModeUI() {
-            const calcBtn = document.getElementById('modeCalcBtn');
-            const directBtn = document.getElementById('modeDirectBtn');
-            const calcFields = document.getElementById('bonusCalcFields');
-            const directFields = document.getElementById('bonusDirectFields');
+            const directBtn = document.getElementById('bonusModeDirectBtn');
+            const monthsBtn = document.getElementById('bonusModeMonthsBtn');
+            const directBox = document.getElementById('bonusDirectBox');
+            const monthsBox = document.getElementById('bonusMonthsBox');
 
-            if (state.bonusMode === 'calc') {
-                calcBtn.className = 'py-2 px-3 rounded-lg bg-white text-indigo-700 shadow-sm font-semibold transition';
-                directBtn.className = 'py-2 px-3 rounded-lg text-slate-600 hover:text-slate-900 transition';
-                calcFields.classList.remove('hidden');
-                directFields.classList.add('hidden');
+            if (state.bonusMode === 'direct') {
+                directBtn.className = 'px-2.5 py-1 rounded-md bg-white text-indigo-700 shadow-sm font-semibold transition';
+                monthsBtn.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+                directBox.classList.remove('hidden');
+                monthsBox.classList.add('hidden');
             } else {
-                directBtn.className = 'py-2 px-3 rounded-lg bg-white text-indigo-700 shadow-sm font-semibold transition';
-                calcBtn.className = 'py-2 px-3 rounded-lg text-slate-600 hover:text-slate-900 transition';
-                directFields.classList.remove('hidden');
-                calcFields.classList.add('hidden');
+                monthsBtn.className = 'px-2.5 py-1 rounded-md bg-white text-indigo-700 shadow-sm font-semibold transition';
+                directBtn.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+                monthsBox.classList.remove('hidden');
+                directBox.classList.add('hidden');
             }
-        }
-
-        function syncSalaryToBonus() {
-            state.bonusBaseSalary = state.monthlyIncome;
-            document.getElementById('bonusBaseSalary').value = state.bonusBaseSalary;
-            runAllCalculations();
-            showToast('ดึงฐานเงินเดือนเรียบร้อยแล้ว');
         }
 
         function handleBonusInput() {
-            state.bonusBaseSalary = Math.max(0, Number(document.getElementById('bonusBaseSalary').value) || 0);
+            state.bonusDirectNet = Math.max(0, Number(document.getElementById('bonusDirectNet').value) || 0);
             state.bonusMonths = Math.max(0, Number(document.getElementById('bonusMonths').value) || 0);
             state.bonusTaxRate = Math.min(100, Math.max(0, Number(document.getElementById('bonusTaxRate').value) || 0));
-            state.bonusDirectNet = Math.max(0, Number(document.getElementById('bonusDirectNet').value) || 0);
-            runAllCalculations();
+            recalculateAll();
         }
 
-        function getNetBonus() {
+        function getNetBonusAmount() {
             if (state.bonusMode === 'direct') {
                 return state.bonusDirectNet;
             }
-            const gross = state.bonusBaseSalary * state.bonusMonths;
-            const tax = gross * (state.bonusTaxRate / 100);
-            document.getElementById('grossBonusLabel').textContent = fmtCurrency(gross);
-            document.getElementById('taxAmountLabel').textContent = '-' + fmtCurrency(tax);
-            return Math.max(0, gross - tax);
+            const gross = state.monthlyIncome * state.bonusMonths;
+            const net = Math.max(0, gross * (1 - state.bonusTaxRate / 100));
+            document.getElementById('bonusSalaryRef').textContent = fmtBath(state.monthlyIncome);
+            document.getElementById('bonusCalcNetPreview').textContent = fmtBath(net);
+            return net;
         }
 
-        function handleSliderChange(changedKey, rawVal) {
+        function handleSliderChange(changed, rawVal) {
             const val = Math.min(100, Math.max(0, Math.round(Number(rawVal) || 0)));
-            const autoBalance = document.getElementById('autoBalanceCheck').checked;
+            const rem = 100 - val;
 
-            if (autoBalance) {
-                const remaining = 100 - val;
-                if (changedKey === 'debt') {
-                    const otherSum = state.allocEfPct + state.allocRewardPct;
-                    state.allocDebtPct = val;
-                    if (otherSum === 0) {
-                        state.allocEfPct = Math.round(remaining / 2);
-                        state.allocRewardPct = remaining - state.allocEfPct;
-                    } else {
-                        state.allocEfPct = Math.round((state.allocEfPct / otherSum) * remaining);
-                        state.allocRewardPct = remaining - state.allocEfPct;
-                    }
-                } else if (changedKey === 'ef') {
-                    const otherSum = state.allocDebtPct + state.allocRewardPct;
-                    state.allocEfPct = val;
-                    if (otherSum === 0) {
-                        state.allocDebtPct = Math.round(remaining / 2);
-                        state.allocRewardPct = remaining - state.allocDebtPct;
-                    } else {
-                        state.allocDebtPct = Math.round((state.allocDebtPct / otherSum) * remaining);
-                        state.allocRewardPct = remaining - state.allocDebtPct;
-                    }
+            if (changed === 'debt') {
+                const others = state.allocEfPct + state.allocRewardPct;
+                state.allocDebtPct = val;
+                if (others === 0) {
+                    state.allocEfPct = Math.round(rem * 0.7);
+                    state.allocRewardPct = rem - state.allocEfPct;
                 } else {
-                    const otherSum = state.allocDebtPct + state.allocEfPct;
-                    state.allocRewardPct = val;
-                    if (otherSum === 0) {
-                        state.allocDebtPct = Math.round(remaining / 2);
-                        state.allocEfPct = remaining - state.allocDebtPct;
-                    } else {
-                        state.allocDebtPct = Math.round((state.allocDebtPct / otherSum) * remaining);
-                        state.allocEfPct = remaining - state.allocDebtPct;
-                    }
+                    state.allocEfPct = Math.round((state.allocEfPct / others) * rem);
+                    state.allocRewardPct = rem - state.allocEfPct;
+                }
+            } else if (changed === 'ef') {
+                const others = state.allocDebtPct + state.allocRewardPct;
+                state.allocEfPct = val;
+                if (others === 0) {
+                    state.allocDebtPct = Math.round(rem * 0.7);
+                    state.allocRewardPct = rem - state.allocDebtPct;
+                } else {
+                    state.allocDebtPct = Math.round((state.allocDebtPct / others) * rem);
+                    state.allocRewardPct = rem - state.allocDebtPct;
                 }
             } else {
-                if (changedKey === 'debt') state.allocDebtPct = val;
-                if (changedKey === 'ef') state.allocEfPct = val;
-                if (changedKey === 'reward') state.allocRewardPct = val;
+                const others = state.allocDebtPct + state.allocEfPct;
+                state.allocRewardPct = val;
+                if (others === 0) {
+                    state.allocDebtPct = Math.round(rem * 0.6);
+                    state.allocEfPct = rem - state.allocDebtPct;
+                } else {
+                    state.allocDebtPct = Math.round((state.allocDebtPct / others) * rem);
+                    state.allocEfPct = rem - state.allocDebtPct;
+                }
             }
 
-            document.getElementById('allocDebtSlider').value = state.allocDebtPct;
-            document.getElementById('allocEfSlider').value = state.allocEfPct;
-            document.getElementById('allocRewardSlider').value = state.allocRewardPct;
+            document.getElementById('sliderDebt').value = state.allocDebtPct;
+            document.getElementById('sliderEf').value = state.allocEfPct;
+            document.getElementById('sliderReward').value = state.allocRewardPct;
 
-            runAllCalculations();
+            recalculateAll();
         }
 
-        function normalizeSliders() {
-            const total = state.allocDebtPct + state.allocEfPct + state.allocRewardPct;
-            if (total === 0) {
-                state.allocDebtPct = 50;
-                state.allocEfPct = 30;
-                state.allocRewardPct = 20;
-            } else {
-                state.allocDebtPct = Math.round((state.allocDebtPct / total) * 100);
-                state.allocEfPct = Math.round((state.allocEfPct / total) * 100);
-                state.allocRewardPct = 100 - state.allocDebtPct - state.allocEfPct;
-            }
-            document.getElementById('allocDebtSlider').value = state.allocDebtPct;
-            document.getElementById('allocEfSlider').value = state.allocEfPct;
-            document.getElementById('allocRewardSlider').value = state.allocRewardPct;
-            runAllCalculations();
-        }
+        function computeSmartRecommendation() {
+            const cardItems = state.items.filter(i => i.type === 'card');
+            const totalCardDebt = cardItems.reduce((s, c) => s + c.totalBalance, 0);
+            const maxRate = cardItems.reduce((m, c) => Math.max(m, c.interestRate), 0);
+            const hasHighRate = cardItems.some(c => c.interestRate >= 15);
+            const totalMonthlyOut = state.items.reduce((s, i) => s + i.monthlyPay, 0);
+            const efMonths = totalMonthlyOut > 0 ? state.currentEmergency / totalMonthlyOut : 6;
 
-        // Smart Recommendation Algorithm
-        function applySmartRecommendation() {
-            const totalDebt = state.debts.reduce((s, d) => s + d.balance, 0);
-            const highInterestDebt = state.debts.filter(d => d.rate >= 12).reduce((s, d) => s + d.balance, 0);
-            const minDebtPay = state.debts.reduce((s, d) => s + d.minPay, 0);
-            const monthlyBurn = Math.max(1, state.monthlyExpense + minDebtPay);
-            const efCoverageMonths = state.currentEmergency / monthlyBurn;
+            let debtPct = 0, efPct = 0, rewardPct = 0, reason = '';
 
-            let debtPct = 0, efPct = 0, rewardPct = 0;
-            let reason = '';
-
-            if (totalDebt === 0) {
-                if (efCoverageMonths < state.efTargetMonths) {
-                    debtPct = 0; efPct = 65; rewardPct = 35;
-                    reason = `คุณไม่มีภาระหนี้สิน! ระบบแนะนำให้เติมเงินสำรองฉุกเฉิน 65% เพื่อมุ่งสู่เป้าหมาย ${state.efTargetMonths} เดือน และแบ่ง 35% ไปลงทุนต่อยอดและให้รางวัลตัวเอง`;
+            if (totalCardDebt === 0) {
+                if (efMonths < 6) {
+                    debtPct = 0; efPct = 70; rewardPct = 30;
+                    reason = `คุณไม่มีหนี้บัตรคงค้างแล้ว! แต่เงินสำรองฉุกเฉินครอบคลุมรายจ่ายได้ ${fmtNum(efMonths, 1)} เดือน แนะนำเก็บเข้าเงินสำรอง 70% และใช้ส่วนตัว/ลงทุน 30%`;
                 } else {
                     debtPct = 0; efPct = 20; rewardPct = 80;
-                    reason = `สุขภาพการเงินยอดเยี่ยม! ไร้หนี้และมีเงินสำรองครบตามเป้า แนะนำนำโบนัส 80% ไปลงทุนสร้างผลตอบแทนและให้รางวัลตัวเอง`;
+                    reason = `ยอดเยี่ยม! คุณปลอดหนี้บัตรและมีเงินสำรองเกิน 6 เดือนแล้ว แนะนำเก็บสำรองเพิ่ม 20% และนำ 80% ไปลงทุนหรือให้รางวัลตัวเอง`;
                 }
-            } else if (efCoverageMonths < 1.5 && highInterestDebt > 0) {
-                debtPct = 55; efPct = 35; rewardPct = 10;
-                reason = `พบหนี้ดอกเบี้ยสูง (≥12%/ปี) ควบคู่กับเงินสำรองฉุกเฉินยังต่ำกว่า 1.5 เดือน แนะนำแบ่ง 35% สร้างเกราะเงินสำรองกันต้องกู้เพิ่ม และทุ่ม 55% ตัดหนี้ดอกเบี้ยแพงทันที`;
-            } else if (highInterestDebt > 0) {
-                debtPct = 70; efPct = 15; rewardPct = 15;
-                reason = `คุณมีหนี้ดอกเบี้ยสูง (เช่น บัตรเครดิต/สินเชื่อบุคคล) แนะนำทุ่มโบนัส 70% โปะหนี้ดอกเบี้ยสูงแบบ Avalanche เพื่อหยุดดอกเบี้ยทบต้น และกัน 15% เติมเงินสำรอง`;
-            } else if (efCoverageMonths < state.efTargetMonths) {
-                debtPct = 35; efPct = 50; rewardPct = 15;
-                reason = `หนี้ที่มีอยู่อัตราดอกเบี้ยไม่สูงมาก แนะนำเน้นเติมเงินสำรองฉุกเฉิน 50% ให้ใกล้เป้าหมาย ${state.efTargetMonths} เดือน และแบ่ง 35% ลดเงินต้นหนี้`;
+            } else if (hasHighRate && efMonths < 3) {
+                debtPct = 70; efPct = 25; rewardPct = 5;
+                reason = `คุณมีหนี้บัตรดอกเบี้ยสูง (สูงสุด ${fmtNum(maxRate, 0)}%/ปี) และเงินสำรองต่ำกว่า 3 เดือน แนะนำแบ่งโบนัส 70% ไปปิดบัตรใบที่ดอกเบี้ยแพงสุด และเก็บ 25% เติมสำรอง`;
+            } else if (hasHighRate && efMonths >= 3) {
+                debtPct = 80; efPct = 10; rewardPct = 10;
+                reason = `เงินสำรองของคุณผ่านเกณฑ์ 3 เดือนแล้ว (${fmtNum(efMonths, 1)} เดือน) แนะนำทุ่มโบนัส 80% ปิดหนี้บัตรดอกเบี้ยสูง (${fmtNum(maxRate, 0)}%/ปี) ให้หมดไวที่สุด`;
             } else {
-                debtPct = 50; efPct = 15; rewardPct = 35;
-                reason = `เงินสำรองฉุกเฉินแข็งแกร่งแล้ว แนะนำแบ่งโบนัส 50% โปะลดภาระหนี้ให้หมดไวขึ้น และ 35% สำหรับลงทุนต่อยอดและให้รางวัลความเหนื่อยล้า`;
+                debtPct = 50; efPct = 30; rewardPct = 20;
+                reason = `แนะนำแบ่งโบนัส 50% ปิดลดยอดหนี้บัตร เก็บเข้าเงินสำรองฉุกเฉิน 30% และกันไว้ใช้ส่วนตัว/ลงทุน 20%`;
             }
 
-            state.allocDebtPct = debtPct;
-            state.allocEfPct = efPct;
-            state.allocRewardPct = rewardPct;
-
-            document.getElementById('allocDebtSlider').value = debtPct;
-            document.getElementById('allocEfSlider').value = efPct;
-            document.getElementById('allocRewardSlider').value = rewardPct;
-            document.getElementById('smartAdviceText').textContent = reason;
-
-            runAllCalculations();
-            showToast('ปรับสัดส่วนโบนัสตามคำแนะนำอัจฉริยะแล้ว');
+            return { debtPct, efPct, rewardPct, reason };
         }
 
-        // ==========================================
-        // 6. STRATEGY & DEBT PAYOFF ENGINE
-        // ==========================================
+        function applySmartRecommendation(notify = false) {
+            const rec = computeSmartRecommendation();
+            state.allocDebtPct = rec.debtPct;
+            state.allocEfPct = rec.efPct;
+            state.allocRewardPct = rec.rewardPct;
+
+            document.getElementById('sliderDebt').value = rec.debtPct;
+            document.getElementById('sliderEf').value = rec.efPct;
+            document.getElementById('sliderReward').value = rec.rewardPct;
+
+            recalculateAll();
+            if (notify) showToast('ปรับสัดส่วนตามคำแนะนำอัตโนมัติแล้ว');
+        }
+
         function setStrategy(strat) {
             state.strategy = strat;
             updateStrategyUI();
-            runAllCalculations();
+            recalculateAll();
         }
 
         function updateStrategyUI() {
-            const avBtn = document.getElementById('stratAvalancheBtn');
-            const sbBtn = document.getElementById('stratSnowballBtn');
+            const highBtn = document.getElementById('stratHighRateBtn');
+            const lowBtn = document.getElementById('stratLowBalBtn');
             const explain = document.getElementById('strategyExplainText');
 
             if (state.strategy === 'avalanche') {
-                avBtn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition flex items-center gap-1.5';
-                sbBtn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
-                explain.innerHTML = `<strong class="text-indigo-700">กลยุทธ์ Avalanche:</strong> นำโบนัสและเงินโปะไปตัดก้อนที่ <span class="underline">อัตราดอกเบี้ยสูงสุดก่อน</span> ช่วยประหยัดเงินค่าดอกเบี้ยรวมได้มากที่สุดตามหลักคณิตศาสตร์การเงิน`;
+                highBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition text-left sm:text-center';
+                lowBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition text-left sm:text-center';
+                explain.textContent = 'เรียงลำดับจาก "บัตรที่ดอกเบี้ย % แพงที่สุดก่อน" เพื่อหยุดดอกเบี้ยวิ่งและประหยัดเงินได้มากที่สุด';
             } else {
-                sbBtn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition flex items-center gap-1.5';
-                avBtn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
-                explain.innerHTML = `<strong class="text-indigo-700">กลยุทธ์ Snowball:</strong> นำโบนัสและเงินโปะไปปิดก้อนที่ <span class="underline">ยอดหนี้คงเหลือน้อยที่สุดก่อน</span> เพื่อลดจำนวนบัญชีหนี้ให้เห็นผลไว สร้างกำลังใจที่ดีเยี่ยม`;
+                lowBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition text-left sm:text-center';
+                highBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition text-left sm:text-center';
+                explain.textContent = 'เรียงลำดับจาก "บัตรที่ยอดหนี้คงค้างน้อยที่สุดก่อน" เพื่อให้ปิดหมดเป็น 0 บาทได้เร็วที่สุด และลดยอดจ่ายรายเดือนทันที';
             }
         }
 
-        function useHalfSurplus() {
-            const minDebtPay = state.debts.reduce((s, d) => s + d.minPay, 0);
-            const surplus = Math.max(0, state.monthlyIncome - state.monthlyExpense - minDebtPay);
-            const half = Math.round((surplus * 0.5) / 100) * 100;
-            document.getElementById('monthlyExtraPay').value = half;
-            runAllCalculations();
-            showToast(`ตั้งค่าเงินโปะรายเดือนที่ ${fmtCurrency(half)} (50% ของเงินคงเหลือ)`);
-        }
+        // =====================================================================
+        // 5. MASTER CALCULATION & RENDER
+        // =====================================================================
+        function recalculateAll() {
+            renderExpenseTable();
 
-        function sortDebtsByStrategy(debtsList, strategy) {
-            const cloned = debtsList.map(d => ({ ...d }));
-            if (strategy === 'avalanche') {
-                cloned.sort((a, b) => (b.rate - a.rate) || (a.balance - b.balance));
+            // 1. แยก 2 กองอัตโนมัติ (รายจ่ายทั่วไป vs บัตร/หนี้สิน)
+            const generalItems = state.items.filter(i => i.type === 'general');
+            const cardItems = state.items.filter(i => i.type === 'card');
+
+            const sumGeneralMonthly = generalItems.reduce((s, i) => s + i.monthlyPay, 0);
+            const sumCardMonthly = cardItems.reduce((s, c) => s + c.monthlyPay, 0);
+            const sumCardTotalDebt = cardItems.reduce((s, c) => s + c.totalBalance, 0);
+
+            document.getElementById('sumGeneralCount').textContent = generalItems.length;
+            document.getElementById('sumGeneralMonthly').textContent = fmtBath(sumGeneralMonthly);
+            document.getElementById('sumCardCount').textContent = cardItems.length;
+            document.getElementById('sumCardMonthly').textContent = fmtBath(sumCardMonthly);
+            document.getElementById('sumCardTotalDebt').textContent = fmtBath(sumCardTotalDebt);
+
+            const totalMonthlyOut = sumGeneralMonthly + sumCardMonthly;
+            const efCoverageMonths = totalMonthlyOut > 0 ? state.currentEmergency / totalMonthlyOut : 0;
+            document.getElementById('currentEfMonthsHint').textContent = totalMonthlyOut > 0
+                ? `ครอบคลุมรายจ่ายรวมปัจจุบันได้ ${fmtNum(efCoverageMonths, 1)} เดือน (เป้าหมาย 3-6 เดือน)`
+                : `กรอกรายการรายจ่ายเพื่อคำนวณจำนวนเดือนสำรอง`;
+
+            // สมการหักลบกับเงินเดือน
+            const netMonthlyRemain = state.monthlyIncome - sumGeneralMonthly - sumCardMonthly;
+            document.getElementById('eqIncome').textContent = fmtBath(state.monthlyIncome);
+            document.getElementById('eqExpense').textContent = fmtBath(sumGeneralMonthly);
+            document.getElementById('eqDebtPay').textContent = fmtBath(sumCardMonthly);
+
+            const eqNetEl = document.getElementById('eqNetResult');
+            eqNetEl.textContent = fmtBath(netMonthlyRemain);
+            eqNetEl.className = `text-lg font-bold font-num tabular-nums ${netMonthlyRemain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            // แถบสัดส่วน
+            const baseIncome = Math.max(1, state.monthlyIncome);
+            const expPct = state.monthlyIncome > 0 ? Math.min(100, (sumGeneralMonthly / baseIncome) * 100) : 0;
+            const debtPct = state.monthlyIncome > 0 ? Math.min(100 - expPct, (sumCardMonthly / baseIncome) * 100) : 0;
+            const remPct = state.monthlyIncome > 0 ? Math.max(0, 100 - expPct - debtPct) : 0;
+
+            document.getElementById('barExpensePct').style.width = `${expPct}%`;
+            document.getElementById('barDebtPct').style.width = `${debtPct}%`;
+            document.getElementById('barRemainPct').style.width = `${remPct}%`;
+            document.getElementById('pctExpenseText').textContent = `${Math.round(expPct)}%`;
+            document.getElementById('pctDebtText').textContent = `${Math.round(debtPct)}%`;
+            document.getElementById('pctRemainText').textContent = `${Math.round(remPct)}%`;
+
+            // สถานะรายเดือน
+            const badge = document.getElementById('cashflowStatusBadge');
+            const adviceBox = document.getElementById('monthlyAdviceBox');
+            const adviceText = document.getElementById('monthlyAdviceText');
+
+            if (state.monthlyIncome === 0) {
+                badge.className = 'px-3.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700';
+                badge.textContent = 'สถานะ: รอกรอกเงินเดือน';
+                adviceBox.className = 'p-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-700 flex items-start gap-2.5';
+                adviceText.textContent = 'กรอกเงินเดือนและรายการค่าใช้จ่ายด้านบนเพื่อให้ระบบแยกคำนวณ';
+            } else if (netMonthlyRemain < 0) {
+                badge.className = 'px-3.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+                badge.textContent = 'สถานะ: ติดลบ (รายจ่าย+หนี้บัตรเกินเงินเดือน)';
+                adviceBox.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-900 flex items-start gap-2.5';
+                adviceText.innerHTML = `<strong>รายจ่ายรวมเกินเงินเดือนอยู่ ${fmtBath(Math.abs(netMonthlyRemain))}/เดือน!</strong> ดูแผนด้านล่างเพื่อเอาเงินโบนัสไปปิดบัตรที่มีภาระจ่ายรายเดือนสูงก่อน`;
+            } else if (debtPct > 35) {
+                badge.className = 'px-3.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+                badge.textContent = 'สถานะ: ภาระจ่ายบัตรสูงเกิน 35% ของเงินเดือน';
+                adviceBox.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 flex items-start gap-2.5';
+                adviceText.innerHTML = `ยอดจ่ายหนี้บัตรคิดเป็น <strong>${Math.round(debtPct)}%</strong> ของเงินเดือน แนะนำนำโบนัสในส่วนที่ 2 มาปิดบัตรให้หมดใบเพื่อปลดล็อกเงินเหลือรายเดือน`;
             } else {
-                cloned.sort((a, b) => (a.balance - b.balance) || (b.rate - a.rate));
-            }
-            return cloned;
-        }
-
-        // Simulate month-by-month amortization with debt rollover (snowballing freed min payments)
-        function simulatePayoffTimeline(debtsInput, monthlyExtra, strategy) {
-            const activeDebts = sortDebtsByStrategy(debtsInput, strategy).filter(d => d.balance > 0.01);
-            if (activeDebts.length === 0) {
-                return { months: 0, totalInterest: 0, unpayable: false };
+                badge.className = 'px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+                badge.textContent = 'สถานะ: คล่องตัว (มีเงินเหลือเก็บ)';
+                adviceBox.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 flex items-start gap-2.5';
+                adviceText.innerHTML = `หลังหักรายจ่ายทั่วไป (${fmtBath(sumGeneralMonthly)}) และหนี้บัตร (${fmtBath(sumCardMonthly)}) คุณเหลือเงินสุทธิ <strong>${fmtBath(netMonthlyRemain)}/เดือน</strong>`;
             }
 
-            // Total fixed monthly commitment = sum of all original minimum payments + extra monthly pay
-            const baseMonthlyBudget = debtsInput.reduce((s, d) => s + d.minPay, 0) + monthlyExtra;
+            // 2. คำนวณส่วนโบนัส
+            const smartRec = computeSmartRecommendation();
+            document.getElementById('smartAdvisorReason').textContent = smartRec.reason;
 
-            let months = 0;
-            let totalInterest = 0;
-            let unpayable = false;
-            const MAX_MONTHS = 600; // 50 years cap
+            const netBonus = getNetBonusAmount();
+            const rawDebtBonus = netBonus * (state.allocDebtPct / 100);
+            const rawEfBonus = netBonus * (state.allocEfPct / 100);
+            const rawRewardBonus = netBonus * (state.allocRewardPct / 100);
 
-            while (activeDebts.some(d => d.balance > 0.01) && months < MAX_MONTHS) {
-                months++;
-                let availableBudget = baseMonthlyBudget;
+            const actualDebtBonus = Math.min(rawDebtBonus, sumCardTotalDebt);
+            const overflowToEf = Math.max(0, rawDebtBonus - sumCardTotalDebt);
+            const finalEfBonus = rawEfBonus + overflowToEf;
 
-                // 1. Accrue monthly interest & check if minPay covers interest
-                for (const d of activeDebts) {
-                    if (d.balance <= 0.01) continue;
-                    const monthlyInterest = d.balance * (d.rate / 100 / 12);
-                    if (d.minPay <= monthlyInterest && monthlyExtra === 0 && activeDebts.length === debtsInput.length) {
-                        unpayable = true;
-                    }
-                    d.balance += monthlyInterest;
-                    totalInterest += monthlyInterest;
+            const overflowAlert = document.getElementById('debtOverflowAlert');
+            if (overflowToEf > 0) {
+                overflowAlert.classList.remove('hidden');
+                overflowAlert.innerHTML = `<i class="fa-solid fa-sparkles mr-1"></i> งบปิดหนี้มากกว่ายอดหนี้บัตรที่มีทั้งหมด! ระบบโอนเงินส่วนเกิน <strong>${fmtBath(overflowToEf)}</strong> ไปเติมเงินสำรองฉุกเฉินให้อัตโนมัติ`;
+            } else {
+                overflowAlert.classList.add('hidden');
+            }
+
+            const newTotalEf = state.currentEmergency + finalEfBonus;
+            document.getElementById('cardDebtPct').textContent = `${state.allocDebtPct}%`;
+            document.getElementById('cardDebtAmt').textContent = fmtBath(actualDebtBonus);
+            document.getElementById('cardDebtNote').textContent = sumCardTotalDebt > 0
+                ? `จากหนี้บัตรรวม ${fmtBath(sumCardTotalDebt)}`
+                : `ไม่มีหนี้บัตรคงค้าง`;
+
+            document.getElementById('cardEfPct').textContent = `${state.allocEfPct}%`;
+            document.getElementById('cardEfAmt').textContent = fmtBath(finalEfBonus);
+            document.getElementById('cardEfNote').textContent = `สำรองรวมใหม่เป็น ${fmtBath(newTotalEf)}`;
+
+            document.getElementById('cardRewardPct').textContent = `${state.allocRewardPct}%`;
+            document.getElementById('cardRewardAmt').textContent = fmtBath(rawRewardBonus);
+
+            document.getElementById('lblDebtPct').textContent = state.allocDebtPct;
+            document.getElementById('lblEfPct').textContent = state.allocEfPct;
+            document.getElementById('lblRewardPct').textContent = state.allocRewardPct;
+            document.getElementById('lblDebtAmt').textContent = fmtBath(rawDebtBonus);
+            document.getElementById('lblEfAmt').textContent = fmtBath(rawEfBonus);
+            document.getElementById('lblRewardAmt').textContent = fmtBath(rawRewardBonus);
+
+            // 3. จัดลำดับการปิดบัตร (ดึงเฉพาะ type === 'card')
+            const sortedCards = [...cardItems].sort((a, b) => {
+                if (state.strategy === 'avalanche') {
+                    return (b.interestRate - a.interestRate) || (a.totalBalance - b.totalBalance);
                 }
+                return (a.totalBalance - b.totalBalance) || (b.interestRate - a.interestRate);
+            });
 
-                // 2. Pay minimum payments first on all remaining debts
-                for (const d of activeDebts) {
-                    if (d.balance <= 0.01) continue;
-                    const payment = Math.min(d.balance, d.minPay);
-                    d.balance -= payment;
-                    availableBudget -= payment;
+            let pool = actualDebtBonus;
+            let closedCount = 0;
+            let freedMonthlyPay = 0;
+            let annualInterestSaved = 0;
+
+            const actionCards = sortedCards.map((c, idx) => {
+                const paid = Math.min(c.totalBalance, pool);
+                pool -= paid;
+                const newBal = Math.max(0, c.totalBalance - paid);
+                const isClosed = c.totalBalance > 0 && newBal <= 0.01;
+
+                if (isClosed) {
+                    closedCount++;
+                    freedMonthlyPay += c.monthlyPay;
                 }
+                annualInterestSaved += paid * (c.interestRate / 100);
 
-                // 3. Apply remaining budget (freed min payments + monthlyExtra) to priority debts
-                if (availableBudget > 0) {
-                    for (const d of activeDebts) {
-                        if (d.balance <= 0.01 || availableBudget <= 0) continue;
-                        const extraPayment = Math.min(d.balance, availableBudget);
-                        d.balance -= extraPayment;
-                        availableBudget -= extraPayment;
-                    }
-                }
-            }
-
-            if (months >= MAX_MONTHS) unpayable = true;
-            return { months, totalInterest, unpayable };
-        }
-
-        // ==========================================
-        // 7. MASTER CALCULATION & UI RENDER
-        // ==========================================
-        function runAllCalculations() {
-            state.monthlyExtraPay = Math.max(0, Number(document.getElementById('monthlyExtraPay').value) || 0);
-
-            renderDebtTable();
-
-            // 1. Cashflow & Debt Totals
-            const totalDebtBefore = state.debts.reduce((s, d) => s + d.balance, 0);
-            const totalMinPay = state.debts.reduce((s, d) => s + d.minPay, 0);
-            const netCashflow = state.monthlyIncome - state.monthlyExpense - totalMinPay;
-            const dtiPct = state.monthlyIncome > 0 ? (totalMinPay / state.monthlyIncome) * 100 : 0;
-
-            // Update DTI badge
-            const dtiBadge = document.getElementById('dtiWarningBadge');
-            if (dtiPct > 45) {
-                dtiBadge.className = 'text-xs px-3 py-1 rounded-full font-semibold bg-rose-100 text-rose-700';
-                dtiBadge.textContent = `ภาระหนี้ต่อรายได้: ${fmtNumber(dtiPct, 1)}% (สูงควรระวัง)`;
-            } else if (dtiPct > 30) {
-                dtiBadge.className = 'text-xs px-3 py-1 rounded-full font-semibold bg-amber-100 text-amber-700';
-                dtiBadge.textContent = `ภาระหนี้ต่อรายได้: ${fmtNumber(dtiPct, 1)}% (ปานกลาง)`;
-            } else {
-                dtiBadge.className = 'text-xs px-3 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-700';
-                dtiBadge.textContent = `ภาระหนี้ต่อรายได้: ${fmtNumber(dtiPct, 1)}% (ปลอดภัย)`;
-            }
-
-            // 2. Net Bonus & Allocations
-            const netBonus = getNetBonus();
-            const totalPct = state.allocDebtPct + state.allocEfPct + state.allocRewardPct;
-
-            // Percent validation UI
-            const pctBadge = document.getElementById('totalPercentBadge');
-            const pctWarn = document.getElementById('percentWarningBox');
-            pctBadge.textContent = `รวม ${totalPct}%`;
-            if (totalPct === 100) {
-                pctBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-num';
-                pctWarn.classList.add('hidden');
-            } else {
-                pctBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-num';
-                pctWarn.classList.remove('hidden');
-            }
-
-            const rawBonusDebt = netBonus * (state.allocDebtPct / 100);
-            const rawBonusEf = netBonus * (state.allocEfPct / 100);
-            const rawBonusReward = netBonus * (state.allocRewardPct / 100);
-
-            // Handle case where bonus allocated to debt exceeds actual total debt
-            const actualBonusUsedForDebt = Math.min(rawBonusDebt, totalDebtBefore);
-            const debtOverflow = Math.max(0, rawBonusDebt - totalDebtBefore);
-            const effectiveBonusEf = rawBonusEf + debtOverflow; // Redirect excess debt budget to Emergency Fund
-
-            const overflowHint = document.getElementById('debtOverflowHint');
-            if (debtOverflow > 0) {
-                overflowHint.classList.remove('hidden');
-                overflowHint.textContent = `✨ โบนัสส่วนโปะหนี้เกินยอดหนี้จริง! ระบบโอนส่วนเกิน ${fmtCurrency(debtOverflow)} ไปสมทบเงินสำรองฉุกเฉินให้อัตโนมัติ`;
-            } else {
-                overflowHint.classList.add('hidden');
-            }
-
-            // Update Slider Labels & Donut
-            document.getElementById('netBonusDisplay').textContent = fmtCurrency(netBonus);
-            document.getElementById('allocDebtAmt').textContent = fmtCurrency(rawBonusDebt);
-            document.getElementById('allocEfAmt').textContent = fmtCurrency(rawBonusEf);
-            document.getElementById('allocRewardAmt').textContent = fmtCurrency(rawBonusReward);
-            document.getElementById('allocDebtPctLabel').textContent = state.allocDebtPct;
-            document.getElementById('allocEfPctLabel').textContent = state.allocEfPct;
-            document.getElementById('allocRewardPctLabel').textContent = state.allocRewardPct;
-
-            updateDonutChart(state.allocDebtPct, state.allocEfPct, state.allocRewardPct, netBonus, actualBonusUsedForDebt, effectiveBonusEf, rawBonusReward);
-
-            // 3. Emergency Fund Progress
-            const monthlyEssentialAndMinDebt = Math.max(1, state.monthlyExpense + totalMinPay);
-            const efTargetAmount = (state.monthlyExpense + totalMinPay) * state.efTargetMonths;
-            const efMonthsBefore = (state.monthlyExpense + totalMinPay) > 0 ? state.currentEmergency / monthlyEssentialAndMinDebt : 0;
-            const newEmergencyTotal = state.currentEmergency + effectiveBonusEf;
-            const efMonthsAfter = (state.monthlyExpense + totalMinPay) > 0 ? newEmergencyTotal / monthlyEssentialAndMinDebt : 0;
-
-            const curEfPct = efTargetAmount > 0 ? Math.min(100, (state.currentEmergency / efTargetAmount) * 100) : 100;
-            const bonusEfPct = efTargetAmount > 0 ? Math.min(100 - curEfPct, (effectiveBonusEf / efTargetAmount) * 100) : 0;
-            const totalEfProgressPct = efTargetAmount > 0 ? Math.round((newEmergencyTotal / efTargetAmount) * 100) : 100;
-
-            document.getElementById('efCurrentBar').style.width = `${curEfPct}%`;
-            document.getElementById('efBonusBar').style.width = `${bonusEfPct}%`;
-            document.getElementById('efPercentBadge').textContent = `${totalEfProgressPct}%`;
-            document.getElementById('efCurrentLabel').textContent = fmtCurrency(state.currentEmergency);
-            document.getElementById('efBonusAddedLabel').textContent = fmtCurrency(effectiveBonusEf);
-            document.getElementById('efTargetAmountLabel').textContent = fmtCurrency(efTargetAmount);
-
-            const shortfall = efTargetAmount - newEmergencyTotal;
-            document.getElementById('efShortfallText').innerHTML = shortfall > 0
-                ? `หลังเติมโบนัสจะมีเงินสำรองรวม <strong class="text-slate-800 font-num">${fmtCurrency(newEmergencyTotal)}</strong> (ยังขาดอีก <strong class="text-rose-600 font-num">${fmtCurrency(shortfall)}</strong> เพื่อครบ ${state.efTargetMonths} เดือน)`
-                : `<span class="text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check"></i> ยอดเยี่ยม! หลังเติมโบนัส เงินสำรองฉุกเฉินทะลุเป้าหมาย ${state.efTargetMonths} เดือนเรียบร้อยแล้ว (${fmtCurrency(newEmergencyTotal)})</span>`;
-
-            // 4. Apply Lump-Sum Bonus to Debts according to chosen Strategy
-            const sortedDebts = sortDebtsByStrategy(state.debts, state.strategy);
-            let remainingBonusPool = actualBonusUsedForDebt;
-            let closedAccountsCount = 0;
-
-            const payoffPlanRows = sortedDebts.map((d, idx) => {
-                const applied = Math.min(d.balance, remainingBonusPool);
-                remainingBonusPool -= applied;
-                const afterBalance = Math.max(0, d.balance - applied);
-                if (d.balance > 0 && afterBalance <= 0.01) closedAccountsCount++;
                 return {
-                    order: idx + 1,
-                    ...d,
-                    bonusApplied: applied,
-                    afterBalance
+                    rank: idx + 1,
+                    ...c,
+                    paid,
+                    newBal,
+                    isClosed
                 };
             });
 
-            renderPayoffPlanTable(payoffPlanRows);
+            renderCardActionPlans(actionCards);
 
-            // 5. Simulate Baseline (Before Bonus) vs Post-Bonus
-            const simBefore = simulatePayoffTimeline(state.debts, state.monthlyExtraPay, state.strategy);
-            const debtsAfterBonus = payoffPlanRows.map(r => ({
-                id: r.id,
-                name: r.name,
-                balance: r.afterBalance,
-                rate: r.rate,
-                minPay: r.minPay // Keep original minPay in pool so freed payments roll over!
-            }));
-            const simAfter = simulatePayoffTimeline(debtsAfterBonus, state.monthlyExtraPay, state.strategy);
+            const remainingDebtTotal = actionCards.reduce((s, r) => s + r.newBal, 0);
+            const newMonthlyRemain = netMonthlyRemain + freedMonthlyPay;
 
-            const totalDebtAfter = payoffPlanRows.reduce((s, r) => s + r.afterBalance, 0);
-            const interestSaved = Math.max(0, simBefore.totalInterest - simAfter.totalInterest);
-            const monthsSaved = Math.max(0, simBefore.months - simAfter.months);
+            document.getElementById('resClosedCards').textContent = `${closedCount} ใบ`;
+            document.getElementById('resTotalCardsSub').textContent = `จากหนี้บัตรทั้งหมด ${cardItems.length} ใบ`;
 
-            // Update Top KPI Cards
-            const kpiCf = document.getElementById('kpiNetCashflow');
-            kpiCf.textContent = fmtCurrency(netCashflow);
-            kpiCf.className = `text-lg sm:text-2xl font-bold font-num tabular-nums ${netCashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-            document.getElementById('kpiCashflowSub').textContent = netCashflow >= 0
-                ? 'สภาพคล่องเป็นบวก พร้อมออม/โปะเพิ่ม'
-                : 'รายจ่ายเกินรายได้ ควรลดภาระหนี้ด่วน';
+            document.getElementById('resMonthlyFreed').textContent = `+${fmtBath(freedMonthlyPay)} / เดือน`;
+            document.getElementById('resNewCashflowSub').textContent = `เงินเหลือสุทธิเพิ่มเป็น ${fmtBath(newMonthlyRemain)}/ด.`;
 
-            document.getElementById('kpiTotalDebt').textContent = fmtCurrency(totalDebtBefore);
-            document.getElementById('kpiMinPaySub').textContent = `ผ่อนขั้นต่ำรวม ${fmtCurrency(totalMinPay)}/เดือน`;
+            document.getElementById('resRemainingDebt').textContent = fmtBath(remainingDebtTotal);
+            document.getElementById('resDebtBeforeAfterSub').textContent = `ลดลงจากเดิม ${fmtBath(sumCardTotalDebt)}`;
 
-            document.getElementById('kpiEmergencyMonths').textContent = `${fmtNumber(efMonthsBefore, 1)} เดือน`;
-            document.getElementById('kpiEmergencySub').textContent = `หลังเติมโบนัสเป็น ${fmtNumber(efMonthsAfter, 1)} เดือน (เป้า ${state.efTargetMonths}ด.)`;
-
-            document.getElementById('kpiNetBonus').textContent = fmtCurrency(netBonus);
-            document.getElementById('kpiBonusActionSub').textContent = `โปะหนี้ ${fmtCurrency(actualBonusUsedForDebt)} • สำรอง ${fmtCurrency(effectiveBonusEf)}`;
-
-            // Update Section 4 Impact Cards
-            document.getElementById('impactDebtReduced').textContent = `-${fmtCurrency(actualBonusUsedForDebt)}`;
-            document.getElementById('impactDebtBeforeAfter').textContent = `${fmtCurrency(totalDebtBefore)} → เหลือ ${fmtCurrency(totalDebtAfter)}`;
-
-            document.getElementById('impactInterestSaved').textContent = fmtCurrency(interestSaved);
-            document.getElementById('impactInterestBeforeAfter').textContent = `ดอกเบี้ย ${fmtCurrency(simBefore.totalInterest)} → ${fmtCurrency(simAfter.totalInterest)}`;
-
-            document.getElementById('impactMonthsSaved').textContent = `${monthsSaved} เดือน`;
-            document.getElementById('impactTimeBeforeAfter').textContent = `จาก ${simBefore.months} เดือน → เหลือ ${simAfter.months} เดือน`;
-
-            document.getElementById('impactEfAfter').textContent = `${fmtNumber(efMonthsAfter, 1)} เดือน`;
-            document.getElementById('impactEfBeforeAfter').textContent = `เพิ่มขึ้นจากเดิม ${fmtNumber(efMonthsBefore, 1)} เดือน`;
-
-            // Update Comparison Bars
-            const totalOutflowBefore = totalDebtBefore + simBefore.totalInterest;
-            const totalOutflowAfter = totalDebtAfter + simAfter.totalInterest;
-            const maxBarScale = Math.max(1, totalOutflowBefore);
-
-            document.getElementById('barBeforeTotalText').textContent = `จ่ายรวม ${fmtCurrency(totalOutflowBefore)}`;
-            document.getElementById('barBeforePrincipal').style.width = `${(totalDebtBefore / maxBarScale) * 100}%`;
-            document.getElementById('barBeforeInterest').style.width = `${(simBefore.totalInterest / maxBarScale) * 100}%`;
-
-            document.getElementById('barAfterTotalText').textContent = `จ่ายเหลือ ${fmtCurrency(totalOutflowAfter)}`;
-            document.getElementById('barAfterPrincipal').style.width = `${(totalDebtAfter / maxBarScale) * 100}%`;
-            document.getElementById('barAfterInterest').style.width = `${(simAfter.totalInterest / maxBarScale) * 100}%`;
-
-            // Unpayable warning
-            const unpayableEl = document.getElementById('unpayableWarning');
-            if (simBefore.unpayable) {
-                unpayableEl.classList.remove('hidden');
-            } else {
-                unpayableEl.classList.add('hidden');
-            }
-
-            // Action Plan Summary Bullet Points
-            renderActionPlan(actualBonusUsedForDebt, closedAccountsCount, effectiveBonusEf, rawBonusReward, interestSaved, monthsSaved, payoffPlanRows);
+            document.getElementById('resInterestSavedYear').textContent = `${fmtBath(annualInterestSaved)} / ปี`;
 
             saveState();
         }
 
-        function updateDonutChart(debtPct, efPct, rewardPct, netBonus, actualDebt, actualEf, actualReward) {
-            const total = Math.max(1, debtPct + efPct + rewardPct);
-            const p1 = (debtPct / total) * 100;
-            const p2 = (efPct / total) * 100;
-            const p3 = (rewardPct / total) * 100;
+        function renderCardActionPlans(cards) {
+            const container = document.getElementById('cardActionPlanList');
 
-            const segDebt = document.getElementById('donutSegDebt');
-            const segEf = document.getElementById('donutSegEf');
-            const segReward = document.getElementById('donutSegReward');
-
-            segDebt.setAttribute('stroke-dasharray', `${p1} ${100 - p1}`);
-            segDebt.setAttribute('stroke-dashoffset', '0');
-
-            segEf.setAttribute('stroke-dasharray', `${p2} ${100 - p2}`);
-            segEf.setAttribute('stroke-dashoffset', `${-p1}`);
-
-            segReward.setAttribute('stroke-dasharray', `${p3} ${100 - p3}`);
-            segReward.setAttribute('stroke-dashoffset', `${-(p1 + p2)}`);
-
-            document.getElementById('donutCenterAmt').textContent = fmtCurrency(netBonus);
-            document.getElementById('legendActualDebt').textContent = fmtCurrency(actualDebt);
-            document.getElementById('legendActualEf').textContent = fmtCurrency(actualEf);
-            document.getElementById('legendActualReward').textContent = fmtCurrency(actualReward);
-        }
-
-        function renderPayoffPlanTable(rows) {
-            const tbody = document.getElementById('payoffPlanBody');
-            if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-sm">ไม่มีรายการหนี้สินที่จะนำโบนัสไปโปะ</td></tr>`;
+            if (cards.length === 0) {
+                container.innerHTML = `
+                    <div class="md:col-span-2 py-8 px-4 text-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50">
+                        <p class="text-sm font-bold text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i> ไม่มีรายการหนี้บัตรในส่วนที่ 1</p>
+                        <p class="text-xs text-slate-500 mt-1">หากมีหนี้บัตรเครดิตหรือสินเชื่อ ให้เพิ่มรายการในส่วนที่ 1 และเลือกประเภท "เกี่ยวกับบัตร / หนี้สิน"</p>
+                    </div>
+                `;
                 return;
             }
 
-            tbody.innerHTML = rows.map(r => {
-                let statusBadge = '';
-                if (r.afterBalance <= 0.01) {
-                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle-check"></i> ปิดจบได้ทันที!</span>`;
-                } else if (r.bonusApplied > 0) {
-                    const cutPct = Math.round((r.bonusApplied / r.balance) * 100);
-                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700"><i class="fa-solid fa-arrow-trend-down"></i> ลดเงินต้น ${cutPct}%</span>`;
-                } else {
-                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">ผ่อนตามปกติไปก่อน</span>`;
+            container.innerHTML = cards.map(c => {
+                const paidPct = c.totalBalance > 0 ? Math.min(100, Math.round((c.paid / c.totalBalance) * 100)) : 0;
+
+                let cardBorder = 'border-slate-200 bg-white';
+                let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">รอปิดรอบถัดไป (ผ่อนตามปกติ)</span>`;
+                let actionSummary = `งบโบนัสถูกใช้ไปกับลำดับก่อนหน้าหมดแล้ว ใบนี้ให้ผ่อนเดือนละ <strong>${fmtBath(c.monthlyPay)}</strong> ตามปกติไปก่อน`;
+
+                if (c.isClosed) {
+                    cardBorder = 'border-emerald-300 bg-emerald-50/40 shadow-sm';
+                    statusBadge = `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white"><i class="fa-solid fa-check mr-1"></i> ปิดหมด 0 บาททันที!</span>`;
+                    actionSummary = `นำโบนัสจ่ายปิดยอดเต็ม <strong>${fmtBath(c.paid)}</strong> → ปิดบัตรใบนี้จบ 100% เดือนหน้าประหยัดค่างวดทันที <strong>+${fmtBath(c.monthlyPay)}/เดือน</strong>`;
+                } else if (c.paid > 0) {
+                    cardBorder = 'border-indigo-300 bg-indigo-50/30 shadow-sm';
+                    statusBadge = `<span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white">ตัดเงินต้นได้ ${paidPct}%</span>`;
+                    actionSummary = `นำโบนัสที่เหลือมาโปะตัดเงินต้น <strong>${fmtBath(c.paid)}</strong> → ยอดหนี้ลดจาก ${fmtBath(c.totalBalance)} เหลือเพียง <strong>${fmtBath(c.newBal)}</strong>`;
                 }
 
                 return `
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3.5 px-4 font-num font-bold text-slate-500">#${r.order}</td>
-                        <td class="py-3.5 px-4">
-                            <div class="font-semibold text-slate-900">${escapeHtml(r.name)}</div>
-                            <div class="text-xs text-slate-500 font-num">ดอกเบี้ย ${fmtNumber(r.rate, 2)}%/ปี • ขั้นต่ำ ${fmtCurrency(r.minPay)}/ด.</div>
-                        </td>
-                        <td class="py-3.5 px-4 text-right font-num tabular-nums text-slate-700">${fmtCurrency(r.balance)}</td>
-                        <td class="py-3.5 px-4 text-right font-num tabular-nums font-bold ${r.bonusApplied > 0 ? 'text-rose-600' : 'text-slate-400'}">
-                            ${r.bonusApplied > 0 ? '-' + fmtCurrency(r.bonusApplied) : '฿0'}
-                        </td>
-                        <td class="py-3.5 px-4 text-right font-num tabular-nums font-semibold text-slate-900">${fmtCurrency(r.afterBalance)}</td>
-                        <td class="py-3.5 px-4 text-center">${statusBadge}</td>
-                    </tr>
+                    <div class="p-4 sm:p-5 rounded-2xl border-2 ${cardBorder} flex flex-col justify-between space-y-3.5 transition">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-xl ${c.isClosed ? 'bg-emerald-600 text-white' : c.paid > 0 ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'} font-num font-bold text-sm flex items-center justify-center shrink-0">
+                                    #${c.rank}
+                                </span>
+                                <div>
+                                    <h4 class="font-heading font-bold text-slate-900 text-base leading-tight">${escapeHtml(c.name)}</h4>
+                                    <span class="text-xs text-slate-500 font-num">ดอกเบี้ย <strong class="text-rose-600">${fmtNum(c.interestRate, 2)}%/ปี</strong> • ผ่อน ${fmtBath(c.monthlyPay)}/ด.</span>
+                                </div>
+                            </div>
+                            <div class="shrink-0">${statusBadge}</div>
+                        </div>
+
+                        <!-- แถบความคืบหน้าการโปะบัตรใบนี้ -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-num">
+                                <span class="text-slate-500">ยอดหนี้เดิม: <strong class="text-slate-800">${fmtBath(c.totalBalance)}</strong></span>
+                                <span class="text-slate-500">คงเหลือใหม่: <strong class="${c.isClosed ? 'text-emerald-600' : 'text-slate-900'}">${fmtBath(c.newBal)}</strong></span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="${c.isClosed ? 'bg-emerald-500' : 'bg-indigo-500'} h-full transition-all duration-300" style="width: ${paidPct}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-white/90 border border-slate-200/80 text-xs text-slate-700 leading-relaxed">
+                            ${actionSummary}
+                        </div>
+                    </div>
                 `;
             }).join('');
         }
 
-        function renderActionPlan(bonusUsedDebt, closedCount, bonusEf, bonusReward, interestSaved, monthsSaved, planRows) {
-            const list = document.getElementById('actionPlanList');
-            const items = [];
-
-            if (bonusUsedDebt > 0 && planRows.length > 0) {
-                const topTarget = planRows[0];
-                items.push(`<li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-rose-500 mt-1"></i><span>นำโบนัส <strong>${fmtCurrency(bonusUsedDebt)}</strong> โปะหนี้เรียงตามลำดับ โดยเริ่มจาก <strong>"${escapeHtml(topTarget.name)}"</strong> ก่อน (ช่วยปิดบัญชีหนี้จบได้ทันที <strong>${closedCount} ก้อน</strong>)</span></li>`);
-            }
-            if (closedCount > 0) {
-                items.push(`<li class="flex items-start gap-2"><i class="fa-solid fa-rotate text-indigo-500 mt-1"></i><span>เมื่อปิดหนี้ก้อนแรกสำเร็จ ให้นำค่างวดขั้นต่ำเดิมของก้อนนั้นไปทบโปะก้อนถัดไปทุกเดือน จะช่วยประหยัดดอกเบี้ยได้ถึง <strong>${fmtCurrency(interestSaved)}</strong> และหมดหนี้ไวขึ้น <strong>${monthsSaved} เดือน</strong></span></li>`);
-            }
-            if (bonusEf > 0) {
-                items.push(`<li class="flex items-start gap-2"><i class="fa-solid fa-shield-halved text-sky-500 mt-1"></i><span>โอนเงิน <strong>${fmtCurrency(bonusEf)}</strong> แยกเข้าบัญชีออมทรัพย์ดอกเบี้ยสูงสำหรับเป็นเงินสำรองฉุกเฉินทันทีที่โบนัสออก</span></li>`);
-            }
-            if (bonusReward > 0) {
-                items.push(`<li class="flex items-start gap-2"><i class="fa-solid fa-seedling text-emerald-500 mt-1"></i><span>จัดสรร <strong>${fmtCurrency(bonusReward)}</strong> สำหรับให้รางวัลความตั้งใจทำงาน หรือแบ่งลงทุนในกองทุนรวม/สินทรัพย์เพื่อการเกษียณ</span></li>`);
-            }
-
-            if (items.length === 0) {
-                items.push(`<li class="text-slate-500">กรอกยอดโบนัสและรายการหนี้เพื่อดูสรุปแผนปฏิบัติการเฉพาะบุคคล</li>`);
-            }
-
-            list.innerHTML = items.join('');
-        }
-
-        // ==========================================
-        // 8. RESET & LOAD SAMPLE PROMPTS
-        // ==========================================
+        // =====================================================================
+        // 6. SAMPLE & RESET ACTIONS
+        // =====================================================================
         function promptLoadSample() {
             openModal(
-                'โหลดข้อมูลตัวอย่างเริ่มต้น',
-                'ระบบจะแทนที่ข้อมูลปัจจุบันด้วยชุดข้อมูลตัวอย่างเพื่อให้คุณทดลองปรับแผนการโปะหนี้และจัดสรรโบนัส คุณต้องการดำเนินการต่อหรือไม่?',
-                'โหลดข้อมูลตัวอย่าง',
+                'ใส่ข้อมูลตัวอย่าง',
+                'ระบบจะนำข้อมูลตัวอย่าง (เงินเดือน 38,000 บาท พร้อมรายจ่ายทั่วไป 4 รายการ และบัตรเครดิต/สินเชื่อ 4 ใบ) มาแสดงให้ทดลองใช้งาน ยืนยันหรือไม่?',
+                'ใส่ข้อมูลตัวอย่าง',
                 'bg-indigo-600 hover:bg-indigo-700',
                 () => {
-                    state = JSON.parse(JSON.stringify(SAMPLE_STATE));
+                    state = JSON.parse(JSON.stringify(SAMPLE_DATA));
                     syncInputsFromState();
-                    runAllCalculations();
+                    recalculateAll();
                     showToast('โหลดข้อมูลตัวอย่างเรียบร้อยแล้ว');
                 }
             );
@@ -1499,41 +1331,36 @@
 
         function promptClearAll() {
             openModal(
-                'ล้างข้อมูลทั้งหมดเป็นศูนย์',
-                'รายการหนี้สินและตัวเลขทั้งหมดจะถูกล้างเป็นค่าว่าง เพื่อให้คุณเริ่มกรอกข้อมูลจริงของตัวเอง ยืนยันการล้างข้อมูลหรือไม่?',
-                'ล้างข้อมูลทั้งหมด',
+                'รีเซ็ตข้อมูลทั้งหมด',
+                'ล้างตัวเลขเงินเดือน รายจ่ายทั้งหมด และโบนัสเป็น 0 เพื่อเริ่มกรอกข้อมูลจริงของคุณ ยืนยันหรือไม่?',
+                'รีเซ็ตเป็น 0',
                 'bg-rose-600 hover:bg-rose-700',
                 () => {
                     state = {
                         monthlyIncome: 0,
-                        monthlyExpense: 0,
                         currentEmergency: 0,
-                        efTargetMonths: 6,
                         bonusMode: 'direct',
-                        bonusBaseSalary: 0,
+                        bonusDirectNet: 0,
                         bonusMonths: 1,
                         bonusTaxRate: 0,
-                        bonusDirectNet: 0,
-                        allocDebtPct: 50,
-                        allocEfPct: 30,
-                        allocRewardPct: 20,
+                        allocDebtPct: 70,
+                        allocEfPct: 25,
+                        allocRewardPct: 5,
                         strategy: 'avalanche',
-                        monthlyExtraPay: 0,
-                        debts: []
+                        items: []
                     };
-                    resetDebtForm();
+                    resetItemForm();
                     syncInputsFromState();
-                    runAllCalculations();
-                    showToast('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว', 'warning');
+                    recalculateAll();
+                    showToast('รีเซ็ตข้อมูลทั้งหมดเรียบร้อย', 'warning');
                 }
             );
         }
 
-        // Initialize Application on Load
         window.onload = function () {
             loadState();
             syncInputsFromState();
-            runAllCalculations();
+            recalculateAll();
         };
     </script>
 </body>
